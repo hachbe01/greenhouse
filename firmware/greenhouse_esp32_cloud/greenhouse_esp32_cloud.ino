@@ -73,13 +73,13 @@ const int PIN_PV = 35; const float PV_R_OHM = 4300.0;   // PV über 1-kΩ-Widers
 // Pins laut Schaltplan
 const int PIN_SDA = 21, PIN_SCL = 22;
 const int PIN_SOIL = 34, PIN_LEVEL = 27;   // Füllstand: grünes Kabel an IO27
-const int PIN_FAN = 25, PIN_PUMP = 26, PIN_LED = 33;
+const int PIN_FAN = 25, PIN_PUMP = 26, PIN_LED = 32;
 const uint32_t FAN_PWM_HZ = 25000, LED_PWM_HZ = 1000;
 const uint8_t PWM_BITS = 8;
 
 // Sensoren
 Adafruit_Si7021 sht;
-INA226 inaPv(0x41), inaFan(0x46), inaPump(0x42), inaLed(0x43), inaCtrl(0x46);   // Pumpe: 0x42
+INA226 inaPv(0x41), inaFan(0x46), inaPump(0x42), inaLed(0x44), inaCtrl(0x46);   // Pumpe 0x42 (A0 an SDA), LED 0x44 (A1 an VCC)
 bool okSht = false, okPv = false, okFan = false, okPump = false, okLed = false, okCtrl = false;
 
 WiFiClientSecure net;   // TLS zum Cloud-Broker
