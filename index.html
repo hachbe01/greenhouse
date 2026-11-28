@@ -903,7 +903,7 @@ function Demo(){
     led:{on:false,pwm:0,mode:"auto",until:null,reason:""}, seqC:0, seqE:0 };
   const irrAt = t => {
     const day = 20*60000;                       // ein "Tag" = 20 min im Demo
-    const ph = (t % day)/day, base = Math.max(0, Math.sin(Math.PI*ph))*125;
+    const ph = (t % day)/day, base = Math.max(0, Math.sin(Math.PI*ph))*100;
     const cloud = 0.65 + 0.35*Math.cos(t/97000) * Math.cos(t/41000);
     return Math.max(0, base*cloud + (Math.random()-0.5)*2);
   };
@@ -929,7 +929,7 @@ function Demo(){
     }
   }
   function physics(irr, dtS){
-    const heat = irr/125*0.010, loss = (st.T-19)*0.0012, cool = st.fan.on ? 0.012*st.fan.pwm/100 : 0;
+    const heat = irr/100*0.010, loss = (st.T-19)*0.0012, cool = st.fan.on ? 0.012*st.fan.pwm/100 : 0;
     st.T += (heat - loss - cool)*dtS + (Math.random()-0.5)*0.03;
     st.H = Math.max(35, Math.min(90, 64 - (st.T-22)*1.6 + (st.soil-40)*0.15 + (Math.random()-0.5)*0.6));
     st.soil = Math.max(5, st.soil - 0.006*dtS + (st.pump.on ? 0.9*dtS : 0));
