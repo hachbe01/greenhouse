@@ -79,7 +79,7 @@ const uint8_t PWM_BITS = 8;
 
 // Sensoren
 Adafruit_Si7021 sht;
-INA226 inaPv(0x41), inaFan(0x44), inaPump(0x42), inaLed(0x43), inaCtrl(0x45);
+INA226 inaPv(0x41), inaFan(0x42), inaPump(0x44), inaLed(0x43), inaCtrl(0x45);   // Pumpe: A1 an VCC = 0x44
 bool okSht = false, okPv = false, okFan = false, okPump = false, okLed = false, okCtrl = false;
 
 WiFiClientSecure net;   // TLS zum Cloud-Broker
