@@ -51,7 +51,7 @@ const char* SETUP_AP_NAME = "Greenhouse-Setup";
 
 const bool HAS_INA5 = true;          // false, wenn der ESP32 per USB am Laptop hängt (ohne INA5)
 const float SHUNT_OHM = 0.1;         // Shunt der INA226-Module
-const float INA_MAX_A = 0.8;         // Messbereich je Modul
+const float INA_MAX_A = 0.8;         // Messbereich je Modul (R100-Shunt: max. 0,8 A)
 
 // Bodenfeuchte kalibrieren: Rohwert an der Luft (trocken) und im Wasserglas (nass)
 const int SOIL_RAW_DRY = 0;
@@ -86,7 +86,7 @@ struct Config {
   float temp_on = 28, temp_off = 25, soil_min = 35;
   int pump_s = 5, pump_pause_min = 10, manual_timeout_min = 15;
   int led_start = 6 * 60, led_end = 20 * 60;   // Minuten seit Mitternacht
-  float irr_full_ma = 450;
+  float irr_full_ma = 110;            // Mini-Panel 5 V / 0,5 W: ca. 100-110 mA bei voller Sonne
 } cfg;
 
 struct Act {
