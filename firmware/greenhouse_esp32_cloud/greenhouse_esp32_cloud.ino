@@ -79,7 +79,7 @@ const uint8_t PWM_BITS = 8;
 
 // Sensoren
 Adafruit_Si7021 sht;
-INA226 inaPv(0x41), inaFan(0x42), inaPump(0x44), inaLed(0x43), inaCtrl(0x45);   // Pumpe: A1 an VCC = 0x44
+INA226 inaPv(0x41), inaFan(0x46), inaPump(0x42), inaLed(0x43), inaCtrl(0x46);   // Pumpe: 0x42
 bool okSht = false, okPv = false, okFan = false, okPump = false, okLed = false, okCtrl = false;
 
 WiFiClientSecure net;   // TLS zum Cloud-Broker
@@ -200,6 +200,12 @@ void publishTelemetry() {
 float readPowerW(INA226& ina, bool ok) { return ok ? ina.getPower_mW() / 1000.0f : NAN; }
 
 void measure() {
+  // Si7021 nicht erkannt? alle 10 s neu versuchen (z. B. nach Wackelkontakt)
+  static uint32_t tShtRetry = 0;
+  if (!okSht && millis() - tShtRetry > 10000) {
+    tShtRetry = millis(); okSht = sht.begin();
+    Serial.printf("Si7021 neu gesucht: %s\n", okSht ? "gefunden" : "nicht gefunden");
+  }
   if (okSht) {
     float t = sht.readTemperature(), h = sht.readHumidity();
     if (isnan(t) || t < -10 || t > 60) { tempC = NAN; humPct = NAN; }
@@ -399,8 +405,9 @@ void setup() {
   pinMode(PIN_PUMP, OUTPUT); digitalWrite(PIN_PUMP, LOW);
   pinMode(PIN_LEVEL, INPUT_PULLUP);                // Open-Collector-Ausgang braucht Pull-up
   attachInterrupt(digitalPinToInterrupt(PIN_LEVEL), onLevelPulse, FALLING);
-  ledcAttach(PIN_FAN, FAN_PWM_HZ, PWM_BITS);
-  ledcAttach(PIN_LED, LED_PWM_HZ, PWM_BITS);
+  // eigene PWM-Kanäle auf getrennten Timern (Kanal 0 und 2), damit sich Lüfter und LEDs nicht beeinflussen
+  ledcAttachChannel(PIN_FAN, FAN_PWM_HZ, PWM_BITS, 0);
+  ledcAttachChannel(PIN_LED, LED_PWM_HZ, PWM_BITS, 2);
   applyOutputs();                                  // alle Aktoren aus
   analogSetPinAttenuation(PIN_SOIL, ADC_11db);
   analogSetPinAttenuation(PIN_PV, ADC_11db);
@@ -488,6 +495,9 @@ void loop() {
     tPublish = ms;
     publishTelemetry();
     publishState();
+    if (okPump) Serial.printf("INA Pumpe (0x42): %.2f V  %.1f mA  %.3f W  | Pumpe %s\n",
+                  inaPump.getBusVoltage(), inaPump.getCurrent_mA(), inaPump.getPower_mW() / 1000.0f, pump.on ? "AN" : "aus");
+    else Serial.println("INA Pumpe (0x42): nicht erkannt (INA3=0)");
     Serial.printf("T=%.1f C  H=%.0f %%  Boden=%.0f %% (roh %d)  Licht=%.2f mA  Tank=Stufe %d (%.0f Hz) | WLAN=%d MQTT=%d | Puffer %d/%d\n",
                   tempC, humPct, soilPct, soilRaw, irrMa, tankLevel, tankHz, WiFi.status() == WL_CONNECTED, mqtt.connected(), qClim.count, qEn.count);
   }
