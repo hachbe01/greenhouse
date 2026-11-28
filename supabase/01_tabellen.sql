@@ -19,3 +19,8 @@ do $$ declare t text; begin
     execute format('create policy "schreiben" on %I for insert to anon with check (true)', t);
   end loop;
 end $$;
+
+-- Neuere Supabase-Projekte geben anon keine Tabellenrechte mehr automatisch:
+grant usage on schema public to anon;
+grant select, insert on climate, energy, events, alarms to anon;
+grant usage, select on all sequences in schema public to anon;
