@@ -20,7 +20,7 @@
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
-#include <WiFiManager.h>a 
+#include <WiFiManager.h>
 #include <Wire.h>
 #include <time.h>
 #include <sys/time.h>
@@ -51,7 +51,7 @@ const char* SETUP_AP_NAME = "Greenhouse-Setup";
 
 const bool HAS_INA5 = true;          // false, wenn der ESP32 per USB am Laptop hängt (ohne INA5)
 const float SHUNT_OHM = 0.1;         // Shunt der INA226-Module
-const float INA_MAX_A = 0.8;         // Messbereich je Modul (R100-Shunt: max. 0,8 A)
+const float INA_MAX_A = 0.8;         // Messbereich je Modul
 
 // Bodenfeuchte kalibrieren: Rohwert an der Luft (trocken) und im Wasserglas (nass)
 const int SOIL_RAW_DRY = 0;
@@ -59,6 +59,10 @@ const int SOIL_RAW_WET = 2800;
 // Füllstand: CQRobot Mehrpunkt-Sensor (CQRSENYW003), Ausgang = Frequenz (Open Collector)
 //   20 Hz = kein Wasser, 50 / 100 / 200 / 400 Hz = Messpunkt 1 / 2 / 3 / 4 erreicht
 const int TANK_MIN_LEVEL = 1;        // ab dieser Stufe gilt der Tank als "Wasser vorhanden"
+
+// LED-Regelung nach Sonnenstrom des PV-Panels
+const float LED_FULL_MA = 5.0;       // bis 5 mA: LEDs 100 %
+const float LED_HALF_MA = 10.0;      // bei 10 mA: LEDs 50 %  (ab 15 mA aus)
 
 const uint32_t MEASURE_MS = 2000;    // Regeltakt
 const uint32_t PUBLISH_MS = 5000;    // Telemetrie ans Dashboard
@@ -266,7 +270,9 @@ bool control() {
     else if (m < cfg.led_start || m >= cfg.led_end) { led.on = false; led.pwm = 0; led.reason = "außerhalb des LED-Fensters"; }
     else if (isnan(irrMa)) { led.on = true; led.pwm = 100; led.reason = "keine Lichtmessung, LEDs voll"; }
     else {
-      int need = constrain((int)roundf(100.0f * (1.0f - irrMa / cfg.irr_full_ma)), 0, 100);
+      // bis LED_FULL_MA: volle Leistung, bei LED_HALF_MA: 50 %, dazwischen und darüber linear (aus ab 15 mA)
+      float k = 50.0f / (LED_HALF_MA - LED_FULL_MA);
+      int need = constrain((int)roundf(100.0f - (irrMa - LED_FULL_MA) * k), 0, 100);
       need = (need / 5) * 5;                        // 5-%-Schritte gegen Flackern
       led.pwm = need; led.on = need >= 5; led.reason = "ergänzt fehlendes Licht: " + String(need) + " %";
     }
