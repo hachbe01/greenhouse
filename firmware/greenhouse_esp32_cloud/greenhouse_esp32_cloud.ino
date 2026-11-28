@@ -86,7 +86,7 @@ struct Config {
   float temp_on = 28, temp_off = 25, soil_min = 35;
   int pump_s = 5, pump_pause_min = 10, manual_timeout_min = 15;
   int led_start = 6 * 60, led_end = 20 * 60;   // Minuten seit Mitternacht
-  float irr_full_ma = 110;            // Mini-Panel 5 V / 0,5 W: ca. 100-110 mA bei voller Sonne
+  float irr_full_ma = 100;            // Mini-Panel 5 V / 0,5 W: 100 mA bei voller Sonne
 } cfg;
 
 struct Act {

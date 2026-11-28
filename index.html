@@ -461,7 +461,7 @@ window.__IMG = {"gewaechshaus": "data:image/webp;base64,UklGRrZlAABXRUJQVlA4WAoA
    ============================================================ */
 
 const DEFAULT_CFG = {temp_on:28, temp_off:25, soil_min:35, pump_s:5, pump_pause_min:10,
-  led_start:"06:00", led_end:"20:00", irr_full_ma:110, manual_timeout_min:15,
+  led_start:"06:00", led_end:"20:00", irr_full_ma:100, manual_timeout_min:15,
   soil_dry:3000, soil_wet:1300};
 
 const ICONS = {"fan": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M12 10c0-4 1-7 4-7 2 0 3 2 2 4l-4 3M14 12c4 0 7 1 7 4 0 2-2 3-4 2l-3-4M12 14c0 4-1 7-4 7-2 0-3-2-2-4l4-3M10 12c-4 0-7-1-7-4 0-2 2-3 4-2l3 4\"/></svg>", "pump": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z\"/></svg>", "led": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z\"/></svg>"};
@@ -513,7 +513,7 @@ function inLedWindow(t){ const d = new Date(t), m = d.getHours()*60+d.getMinutes
   return m >= sh*60+sm && m < eh*60+em; }
 const MAX_AGE_MS = 24*3600*1000;
 // Einstrahlung: PV-Kurzschlussstrom ist proportional zur Einstrahlung. "Volle Sonne bei (mA)" = Strom bei 1000 W/m².
-const wm2 = ma => ma == null || isNaN(ma) ? null : ma / (Number(S.cfg.irr_full_ma) || 110) * 1000;
+const wm2 = ma => ma == null || isNaN(ma) ? null : ma / (Number(S.cfg.irr_full_ma) || 100) * 1000;
 const $ = id => document.getElementById(id);
 const fmt = (v, d=1) => (v==null || isNaN(v)) ? "–" : Number(v).toLocaleString("de-DE",{minimumFractionDigits:d, maximumFractionDigits:d});
 const hhmm = t => new Date(t).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
@@ -694,7 +694,7 @@ function renderKpis(){
   $("kSoilH").textContent = c ? (fcW ? `gießen unter ${fmt(S.cfg.soil_min,0)} % · ${fcW}` : `gießen unter ${fmt(S.cfg.soil_min,0)} %`) + (c.soil_raw != null ? ` · Rohwert ${Math.round(c.soil_raw)}` : "") : "Grove-Sensor";
   $("rawNow").textContent = c && c.soil_raw != null ? Math.round(c.soil_raw) : "–";
   if (e && e.irr_ma != null){
-    const pct = Math.min(100, Math.round(100*e.irr_ma/(S.cfg.irr_full_ma||110)));
+    const pct = Math.min(100, Math.round(100*e.irr_ma/(S.cfg.irr_full_ma||100)));
     $("kIrr").innerHTML = `${fmt(wm2(e.irr_ma),0)}<small>W/m²</small>`;
     $("kIrrH").textContent = `${fmt(e.irr_ma, e.irr_ma < 10 ? 2 : 0)} mA · ${pct} % der vollen Sonne`;
   } else $("kIrr").textContent = "–";
@@ -1667,7 +1667,7 @@ function applyState(dt) {
   const w = parts["Wasser"]; if (w) { const target = c.tank === false ? 0.06 : 1; w.scale.y += (target - w.scale.y) * Math.min(1, dt * 2); }
   if (c.soil != null) { tmp.copy(soilDry).lerp(soilWet, Math.max(0, Math.min(1, (c.soil - 15) / 45)));
     for (const m of meshesOf(parts["Erde"] || new THREE.Object3D())) m.material.color.copy(tmp); }
-  const irrPct = e.irr_ma != null ? Math.min(1, e.irr_ma / ((S.cfg && S.cfg.irr_full_ma) || 110)) : 0.6;
+  const irrPct = e.irr_ma != null ? Math.min(1, e.irr_ma / ((S.cfg && S.cfg.irr_full_ma) || 100)) : 0.6;
   sun.intensity = 0.7 + 2.3 * irrPct;
   for (const [id, on] of [["chipFan", fanOn], ["chipPump", pumpOn], ["chipLed", ledOn]]) document.getElementById(id).classList.toggle("on", on);
 }
@@ -1689,7 +1689,7 @@ function valueFor(label) {
     case "Wassertank": case "Schlauch": return c.tank == null ? "–" : c.tank ? "Wasser vorhanden" : "Tank leer";
     case "Erde": case "Bodenfeuchtesensor": case "Pflanze": return `Bodenfeuchte ${f(c.soil, 0, "%")}`;
     case "Klimasensor": return `${f(c.temp, 1, "°C")} · ${f(c.hum, 0, "%")}`;
-    case "PV-Modul · Lichtsensor": return e.irr_ma == null ? "–" : `${f(e.irr_ma / ((S.cfg && S.cfg.irr_full_ma) || 110) * 1000, 0, "W/m²")} · ${f(e.irr_ma, 2, "mA")}`;
+    case "PV-Modul · Lichtsensor": return e.irr_ma == null ? "–" : `${f(e.irr_ma / ((S.cfg && S.cfg.irr_full_ma) || 100) * 1000, 0, "W/m²")} · ${f(e.irr_ma, 2, "mA")}`;
     default: return "Romberg BoQube L";
   }
 }
