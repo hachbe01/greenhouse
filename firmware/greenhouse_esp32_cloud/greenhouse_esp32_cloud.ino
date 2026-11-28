@@ -277,10 +277,19 @@ bool control() {
     else if (isnan(irrMa)) { led.on = true; led.pwm = 100; led.reason = "keine Lichtmessung, LEDs voll"; }
     else {
       // bis LED_FULL_MA: volle Leistung, bei LED_HALF_MA: 50 %, dazwischen und darüber linear (aus ab 15 mA)
+      // gegen Flackern: Licht über ca. 30 s glätten und LEDs höchstens alle 20 s verstellen
+      // (das PV-Panel sieht auch das Licht der LEDs selbst -> sonst Regelschwingung)
+      static float irrSmooth = NAN; static uint32_t tLedSet = 0;
+      irrSmooth = isnan(irrSmooth) ? irrMa : irrSmooth + 0.07f * (irrMa - irrSmooth);
       float k = 50.0f / (LED_HALF_MA - LED_FULL_MA);
-      int need = constrain((int)roundf(100.0f - (irrMa - LED_FULL_MA) * k), 0, 100);
-      need = (need / 5) * 5;                        // 5-%-Schritte gegen Flackern
-      led.pwm = need; led.on = need >= 5; led.reason = "ergänzt fehlendes Licht: " + String(need) + " %";
+      int need = constrain((int)roundf(100.0f - (irrSmooth - LED_FULL_MA) * k), 0, 100);
+      need = (need / 10) * 10;                      // 10-%-Schritte
+      bool first = !led.on && led.pwm == 0 && tLedSet == 0;
+      bool bigStep = abs(need - led.pwm) >= 20 || ((need == 0) != (led.pwm == 0));
+      if (first || (bigStep && millis() - tLedSet > 20000)) {
+        tLedSet = millis();
+        led.pwm = need; led.on = need >= 10; led.reason = "ergänzt fehlendes Licht: " + String(need) + " %";
+      }
     }
     changed |= (was != led.on) || (wasPwm != led.pwm);
   }
