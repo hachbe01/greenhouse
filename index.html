@@ -924,7 +924,7 @@ function Demo(){
     }
     if (st.led.mode==="auto"){
       if (!inWindow(t)){ st.led.on=false; st.led.pwm=0; st.led.reason="außerhalb des LED-Fensters"; }
-      else { const need = Math.round(Math.max(0, Math.min(100, 100 - (irr - 5) * 10)));
+      else { const need = Math.round(Math.max(0, Math.min(100, 100 - (irr - 0.5) * 100)));
         st.led.pwm = need; st.led.on = need >= 5; st.led.reason = `ergänzt fehlendes Licht: ${need} %`; }
     }
   }

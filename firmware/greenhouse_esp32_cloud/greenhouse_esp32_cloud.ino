@@ -61,8 +61,8 @@ const int SOIL_RAW_WET = 2800;
 const int TANK_MIN_LEVEL = 1;        // ab dieser Stufe gilt der Tank als "Wasser vorhanden"
 
 // LED-Regelung nach Sonnenstrom des PV-Panels
-const float LED_FULL_MA = 5.0;       // bis 5 mA: LEDs 100 %
-const float LED_HALF_MA = 10.0;      // bei 10 mA: LEDs 50 %  (ab 15 mA aus)
+const float LED_FULL_MA = 0.5;       // bis 0,5 mA: LEDs 100 % (sehr dunkel)
+const float LED_HALF_MA = 1.0;       // bei 1 mA: LEDs 50 %  (ab 1,5 mA aus – schon wenig Licht reicht)
 
 const uint32_t MEASURE_MS = 2000;    // Regeltakt
 const uint32_t PUBLISH_MS = 5000;    // Telemetrie ans Dashboard
