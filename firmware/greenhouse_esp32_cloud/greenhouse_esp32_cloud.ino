@@ -20,7 +20,7 @@
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
-#include <WiFiManager.h>
+#include <WiFiManager.h>a 
 #include <Wire.h>
 #include <time.h>
 #include <sys/time.h>
@@ -37,6 +37,8 @@ const uint16_t MQTT_PORT = 8883;                 // MQTT über TLS
 const char* MQTT_USER   = "esp32";
 const char* MQTT_PASS   = "HIER_PASSWORT_EINTRAGEN";
 const char* PREFIX      = "gh/01";
+const char* WIFI_SSID = "Bea";
+const char* WIFI_PASS = "HIER_PASSWORT_EINTRAGEN";
 
 // Online-Datenbank Supabase (Project URL + publishable key, beide dürfen im Code stehen)
 const char* SB_URL = "https://vpatfgmohsyfpiqhbwkr.supabase.co";
@@ -130,6 +132,12 @@ uint64_t nowMs() {
   if (tv.tv_sec < 1700000000) return 0;   // noch keine NTP-Zeit -> Dashboard nimmt eigene Zeit
   return (uint64_t)tv.tv_sec * 1000ULL + tv.tv_usec / 1000;
 }
+// Zeitstempel auch ohne Internet: ohne NTP-Zeit wird millis() gemerkt und beim Hochladen umgerechnet
+uint64_t stamp() { uint64_t t = nowMs(); return t ? t : (uint64_t)millis(); }
+uint64_t realTs(uint64_t s) {
+  if (s > 1000000000000ULL) return s;                  // war schon echte Uhrzeit
+  return nowMs() - (uint64_t)(uint32_t)(millis() - (uint32_t)s);
+}
 int minutesOfDay() {
   struct tm t; if (!getLocalTime(&t, 10)) return -1;
   return t.tm_hour * 60 + t.tm_min;
@@ -167,8 +175,8 @@ void publishState(const char* ack = nullptr) {
 void alarm(const char* level, const char* code, const String& msg) {
   JsonDocument d; d["ts"] = nowMs(); d["level"] = level; d["code"] = code; d["msg"] = msg;
   publishJson("alarm", d);
-  if (nowMs()) {
-    AlRow r{}; r.ts = nowMs();
+  {
+    AlRow r{}; r.ts = stamp();
     strlcpy(r.level, level, sizeof(r.level)); strlcpy(r.code, code, sizeof(r.code)); strlcpy(r.msg, msg.c_str(), sizeof(r.msg));
     qAl.push(r);
   }
@@ -314,17 +322,16 @@ void onMessage(char* t, byte* payload, unsigned int len) {
 
 // ---------- Datenbank (Supabase) ----------
 void dbSample() {
-  uint64_t ts = nowMs(); if (!ts) return;               // ohne Uhrzeit nichts speichern
+  uint64_t ts = stamp();                                // ohne Internet: Zeit wird später umgerechnet
   qClim.push({ts, tempC, humPct, soilPct, (int16_t)soilRaw, (int8_t)tankLevel});
   qEn.push({ts, irrMa, fanW, pumpW, ledW, HAS_INA5 ? ctrlW : NAN});
 }
 void trackEvents() {
-  uint64_t ts = nowMs();
+  uint64_t ts = stamp();
   struct { Act* a; bool* last; const char* name; } list[] = {{&fan, &lastFanOn, "fan"}, {&pump, &lastPumpOn, "pump"}, {&led, &lastLedOn, "led"}};
   for (auto& e : list) {
     if (e.a->on == *e.last) continue;
     *e.last = e.a->on;
-    if (!ts) continue;
     EvRow r{}; r.ts = ts; strlcpy(r.act, e.name, sizeof(r.act)); r.on = e.a->on; strlcpy(r.reason, e.a->reason.c_str(), sizeof(r.reason));
     qEv.push(r);
   }
@@ -354,13 +361,13 @@ template <typename Q, typename F> void flushQueue(Q& q, const char* table, F fil
   if (sbPost(table, body)) q.drop(n);
 }
 void dbFlush() {
-  if (WiFi.status() != WL_CONNECTED) return;
+  if (WiFi.status() != WL_CONNECTED || !nowMs()) return;   // erst hochladen, wenn die Uhrzeit bekannt ist
   flushQueue(qClim, "climate", [](JsonObject o, ClimRow& r) {
-    o["ts"] = r.ts; putNum(o, "temp", r.temp); putNum(o, "hum", r.hum); putNum(o, "soil", r.soil); o["soil_raw"] = r.raw; if (r.tank < 0) o["tank"] = nullptr; else o["tank"] = r.tank; });
+    o["ts"] = realTs(r.ts); putNum(o, "temp", r.temp); putNum(o, "hum", r.hum); putNum(o, "soil", r.soil); o["soil_raw"] = r.raw; if (r.tank < 0) o["tank"] = nullptr; else o["tank"] = r.tank; });
   flushQueue(qEn, "energy", [](JsonObject o, EnRow& r) {
-    o["ts"] = r.ts; putNum(o, "irr_ma", r.irr); putNum(o, "fan_w", r.fan); putNum(o, "pump_w", r.pump); putNum(o, "led_w", r.led); putNum(o, "ctrl_w", r.ctrl); });
-  flushQueue(qEv, "events", [](JsonObject o, EvRow& r) { o["ts"] = r.ts; o["act"] = r.act; o["on"] = r.on; o["reason"] = r.reason; });
-  flushQueue(qAl, "alarms", [](JsonObject o, AlRow& r) { o["ts"] = r.ts; o["level"] = r.level; o["code"] = r.code; o["msg"] = r.msg; });
+    o["ts"] = realTs(r.ts); putNum(o, "irr_ma", r.irr); putNum(o, "fan_w", r.fan); putNum(o, "pump_w", r.pump); putNum(o, "led_w", r.led); putNum(o, "ctrl_w", r.ctrl); });
+  flushQueue(qEv, "events", [](JsonObject o, EvRow& r) { o["ts"] = realTs(r.ts); o["act"] = r.act; o["on"] = r.on; o["reason"] = r.reason; });
+  flushQueue(qAl, "alarms", [](JsonObject o, AlRow& r) { o["ts"] = realTs(r.ts); o["level"] = r.level; o["code"] = r.code; o["msg"] = r.msg; });
 }
 
 // ---------- Verbindungen ----------
@@ -405,15 +412,25 @@ void setup() {
   wm.setConnectTimeout(20);
   wm.setConfigPortalTimeout(180);
   wm.setTitle("Smart Greenhouse");
-  // BOOT erst NACH dem Start drücken (beim Reset gedrückt = Flash-Modus): 3 s Zeitfenster
-  Serial.println("WLAN neu einrichten? Jetzt 3 Sekunden lang BOOT drücken ...");
-  bool forceSetup = false;
-  for (uint32_t t0 = millis(); millis() - t0 < 3000 && !forceSetup; delay(20)) forceSetup = digitalRead(0) == LOW;
-  if (forceSetup) Serial.println("BOOT gedrückt: WLAN-Einrichtung geöffnet (WLAN \"Greenhouse-Setup\")");
-  bool wifiOk = forceSetup ? wm.startConfigPortal(SETUP_AP_NAME) : wm.autoConnect(SETUP_AP_NAME);
-  if (wifiOk) Serial.printf("WLAN verbunden: %s, IP %s\n", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str());
-  else Serial.println("Kein WLAN: Regelung läuft trotzdem, Messwerte werden gepuffert");
-  WiFi.setAutoReconnect(true);
+  
+    // BOOT erst NACH dem Start drücken (beim Reset gedrückt = Flash-Modus): 3 s Zeitfenster
+    Serial.println("WLAN neu einrichten? Jetzt 3 Sekunden lang BOOT drücken ...");
+    bool forceSetup = false;
+    for (uint32_t t0 = millis(); millis() - t0 < 3000 && !forceSetup; delay(20)) forceSetup = digitalRead(0) == LOW;
+    if (forceSetup) Serial.println("BOOT gedrückt: WLAN-Einrichtung geöffnet (WLAN \"Greenhouse-Setup\")");
+    bool wifiOk = false;
+    if (!forceSetup) {                                   // zuerst das fest eingetragene WLAN
+      Serial.printf("Verbinde mit %s ...\n", WIFI_SSID);
+      WiFi.begin(WIFI_SSID, WIFI_PASS);
+      for (int i = 0; i < 60 && WiFi.status() != WL_CONNECTED; i++) delay(500);   // max. 30 s
+      wifiOk = WiFi.status() == WL_CONNECTED;
+      if (!wifiOk) Serial.printf("WLAN-Status %d: %s nicht erreicht\n", WiFi.status(), WIFI_SSID);
+    }
+    // Setup-WLAN nur, wenn BOOT gedrückt wurde; sonst einfach weiter versuchen (siehe ensureWifi in loop)
+    if (forceSetup) { WiFi.disconnect(); delay(200); wifiOk = wm.startConfigPortal(SETUP_AP_NAME); }
+    if (wifiOk) Serial.printf("WLAN verbunden: %s, IP %s\n", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str());
+    else Serial.println("Kein WLAN: Regelung läuft trotzdem, Messwerte werden gepuffert");
+    WiFi.setAutoReconnect(true);
 
   net.setInsecure();                              // TLS ohne Zertifikatsprüfung
   configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", "pool.ntp.org", "time.google.com");
@@ -428,8 +445,27 @@ void setup() {
   esp_task_wdt_add(NULL);
 }
 
+// WLAN-Verbindung halten: alle 30 s neu versuchen, solange nicht verbunden
+void ensureWifi() {
+  static uint32_t tTry = 0; static int last = -1;
+  int st = WiFi.status();
+  if (st != last) { last = st; Serial.printf("WLAN-Status %d%s\n", st, st == WL_CONNECTED ? " (verbunden)" : ""); }
+  if (st == WL_CONNECTED || millis() - tTry < 30000) return;
+  tTry = millis();
+  WiFi.disconnect(); delay(100);
+  int n = WiFi.scanNetworks();                      // zeigt, ob und wie stark das WLAN empfangen wird
+  bool found = false;
+  for (int i = 0; i < n; i++) if (WiFi.SSID(i) == WIFI_SSID) {
+    found = true; Serial.printf("%s gefunden: Signal %d dBm, Kanal %d\n", WIFI_SSID, WiFi.RSSI(i), WiFi.channel(i)); }
+  if (!found) Serial.printf("%s NICHT gefunden (%d andere WLANs sichtbar). Hotspot an? 2,4 GHz? Antenne dran?\n", WIFI_SSID, n);
+  WiFi.scanDelete();
+  Serial.printf("Neuer WLAN-Versuch mit %s ...\n", WIFI_SSID);
+  WiFi.begin(WIFI_SSID, WIFI_PASS);
+}
+
 void loop() {
   esp_task_wdt_reset();
+  ensureWifi();
   ensureMqtt();
   mqtt.loop();
 
