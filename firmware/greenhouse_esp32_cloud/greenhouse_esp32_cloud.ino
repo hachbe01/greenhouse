@@ -260,8 +260,8 @@ bool control() {
   }
 
   // UC3 Pumpstoß mit Sickerpause und Trockenlaufschutz
-  if (pump.on && (uint64_t)ms >= pumpOffAt) { pump.on = false; pump.reason = "Pumpstoß beendet, Sickerpause"; changed = true; }
-  if (pump.on && !tankOk) { pump.on = false; pump.reason = "Tank leer, gesperrt"; changed = true; }
+  if (pump.on && (uint64_t)ms >= pumpOffAt) { pump.on = false; pump.reason = "Pause nach dem Gießen"; changed = true; }
+  if (pump.on && !tankOk) { pump.on = false; pump.reason = "Tank leer"; changed = true; }
   if (!pump.manual && !pump.on && tankOk && !isnan(soilPct) && soilPct < cfg.soil_min &&
       (lastPump == 0 || ms - lastPump > (uint32_t)cfg.pump_pause_min * 60000UL)) {
     pump.on = true; pumpOffAt = ms + cfg.pump_s * 1000UL; lastPump = ms;
@@ -273,7 +273,7 @@ bool control() {
     bool was = led.on; int wasPwm = led.pwm;
     int m = minutesOfDay();
     if (m < 0) { led.on = false; led.pwm = 0; led.reason = "keine Uhrzeit (NTP), LEDs aus"; }
-    else if (m < cfg.led_start || m >= cfg.led_end) { led.on = false; led.pwm = 0; led.reason = "außerhalb des LED-Fensters"; }
+    else if (m < cfg.led_start || m >= cfg.led_end) { led.on = false; led.pwm = 0; led.reason = "außerhalb der LED-Zeit"; }
     else if (isnan(irrMa)) { led.on = true; led.pwm = 100; led.reason = "keine Lichtmessung, LEDs voll"; }
     else {
       // bis LED_FULL_MA: volle Leistung, bei LED_HALF_MA: 50 %, dazwischen und darüber linear (aus ab 15 mA)
@@ -288,7 +288,7 @@ bool control() {
       bool bigStep = abs(need - led.pwm) >= 20 || ((need == 0) != (led.pwm == 0));
       if (first || (bigStep && millis() - tLedSet > 20000)) {
         tLedSet = millis();
-        led.pwm = need; led.on = need >= 10; led.reason = "ergänzt fehlendes Licht: " + String(need) + " %";
+        led.pwm = need; led.on = need >= 10; led.reason = "zu dunkel – " + String(need) + " %";
       }
     }
     changed |= (was != led.on) || (wasPwm != led.pwm);

@@ -248,11 +248,11 @@ code{font-size:12px;background:rgba(181,224,74,.10);color:var(--lime);padding:2p
     <div><h1>Smart Greenhouse</h1><div class="sub">Digital Twin</div></div>
   </div>
   <div class="pills">
-    <span class="pill"><span class="dot" id="dotBroker"></span><span id="txtBroker">Nicht verbunden</span></span>
-    <span class="pill"><span class="dot" id="dotEsp"></span><span id="txtEsp">ESP32 unbekannt</span></span>
-    <span class="pill" id="txtAge">Letzte Daten: –</span>
-    <button class="btn ghost" id="btnSettings" type="button">Verbindung</button>
-    <button class="btn primary" id="btnDemo" type="button">Demo starten</button>
+    <span class="pill"><span class="dot" id="dotBroker"></span><span id="txtBroker">Offline</span></span>
+    <span class="pill"><span class="dot" id="dotEsp"></span><span id="txtEsp">ESP32 –</span></span>
+    <span class="pill" id="txtAge">Keine Daten</span>
+    <button class="btn ghost" id="btnSettings" type="button">Einstellungen</button>
+    <button class="btn primary" id="btnDemo" type="button" hidden>Demo</button>
   </div>
 </div>
 <nav class="tabs" id="tabs" aria-label="Bereiche"><div class="tabs-in">
@@ -267,107 +267,107 @@ code{font-size:12px;background:rgba(181,224,74,.10);color:var(--lime);padding:2p
 
 <main>
   <section class="card settings" id="settings" aria-label="Verbindung">
-    <h2>Verbindung zum MQTT-Broker</h2>
+    <h2>Verbindung</h2>
     <div class="fields">
-      <label>Broker (WebSocket)<input id="inUrl" value="wss://s0616e37.ala.eu-central-1.emqxsl.com:8084/mqtt"></label>
+      <label>Broker<input id="inUrl" value="wss://s0616e37.ala.eu-central-1.emqxsl.com:8084/mqtt"></label>
       <label>Benutzer<input id="inUser" value="dashboard" autocomplete="username"></label>
       <label>Passwort<input id="inPass" type="password" autocomplete="current-password" placeholder="EMQX-Passwort"></label>
-      <label>Topic-Präfix<input id="inPrefix" value="gh/01"></label>
+      <label>Gerät<input id="inPrefix" value="gh/01"></label>
       <button class="btn primary" id="btnConnect" type="button">Verbinden</button>
       <button class="btn ghost" id="btnDisconnect" type="button">Trennen</button>
     </div>
-    <p class="note">Cloud-Betrieb: Live-Werte und Befehle laufen über den EMQX-Broker, der Verlauf kommt aus der Online-Datenbank (Supabase). Kein Laptop nötig. Das Passwort wird nur in diesem Browser gespeichert.</p>
+    
   </section>
 
-  <div class="demo-banner" id="demoBanner"><b>Demo-Modus:</b> Alle Werte sind simuliert. Regelung, Befehle und Rückmeldungen verhalten sich wie im echten System.</div>
+  <div class="demo-banner" id="demoBanner"><b>Testdaten</b> – die Werte sind simuliert.</div>
 
   <div class="page" data-tabs="uebersicht">
   <section class="hero">
     <div class="card twin" aria-label="3D-Ansicht des digitalen Zwillings">
       <div id="twin3d"></div>
-      <div class="twin-fallback" id="twinFallback">3D-Ansicht konnte nicht geladen werden (Internet nötig für three.js).</div>
+      <div class="twin-fallback" id="twinFallback">3D-Ansicht nicht verfügbar.</div>
       <div class="twin-over">
-        <div><div class="eyebrow">Live-Modell</div><h2>Digitaler Zwilling</h2></div>
+        <div><h2>Gewächshaus</h2></div>
         <div class="twin-chips">
           <span class="chip" id="chipFan"><i></i>Lüfter</span>
           <span class="chip" id="chipPump"><i></i>Pumpe</span>
           <span class="chip" id="chipLed"><i></i>LEDs</span>
         </div>
       </div>
-      <div class="twin-hint">Ziehen zum Drehen · Scrollen zum Zoomen · Bauteil antippen für Werte</div>
+      <div class="twin-hint">Drehen · Zoomen · Bauteil antippen</div>
       <div class="tip3d" id="tip3d"></div>
     </div>
     <div class="grid kpis" aria-label="Aktuelle Messwerte">
       <div class="card kpi" style="--kc:var(--c-temp)" data-go="klima" title="Details öffnen"><svg class="spark" id="sp-c-temp" aria-hidden="true"></svg><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 14.8V4a2 2 0 1 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg></div><div class="label">Temperatur</div><div class="val" id="kTemp">–</div><div class="hint" id="kTempH">Si7021</div></div>
       <div class="card kpi" style="--kc:var(--c-hum)" data-go="klima" title="Details öffnen"><svg class="spark" id="sp-c-hum" aria-hidden="true"></svg><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg></div><div class="label">Luftfeuchte</div><div class="val" id="kHum">–</div><div class="hint">Si7021</div></div>
       <div class="card kpi" style="--kc:var(--c-soil)" data-go="klima" title="Details öffnen"><svg class="spark" id="sp-c-soil" aria-hidden="true"></svg><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-7"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/><path d="M4 20h16"/></svg></div><div class="label">Bodenfeuchte</div><div class="val" id="kSoil">–</div><div class="hint" id="kSoilH">Grove-Sensor</div></div>
-      <div class="card kpi" style="--kc:var(--c-irr)" data-go="leistung" title="Details öffnen"><svg class="spark" id="sp-c-irr" aria-hidden="true"></svg><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div><div class="label">Einstrahlung</div><div class="val" id="kIrr">–</div><div class="hint" id="kIrrH">PV-Kurzschlussstrom (INA1)</div></div>
+      <div class="card kpi" style="--kc:var(--c-irr)" data-go="leistung" title="Details öffnen"><svg class="spark" id="sp-c-irr" aria-hidden="true"></svg><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div><div class="label">Einstrahlung</div><div class="val" id="kIrr">–</div><div class="hint" id="kIrrH">Solarpanel</div></div>
       <div class="card kpi" style="--kc:var(--c-tank)" data-go="bauteile" title="Details öffnen"><svg class="spark" id="sp-c-tank" aria-hidden="true"></svg><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M5 13c2.5-1.5 4.5 1.5 7 0s4.5 1.5 7 0"/></svg></div><div class="label">Wassertank</div><div class="val" id="kTank" style="font-size:16px;padding-top:6px">–</div><div class="hint">Füllstandssensor</div></div>
-      <div class="card kpi" style="--kc:var(--c-pow)" data-go="leistung" title="Details öffnen"><svg class="spark" id="sp-c-pow" aria-hidden="true"></svg><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><div class="label">Leistung gesamt</div><div class="val" id="kPow">–</div><div class="hint" id="kPowH">Summe der Verbraucher</div></div>
+      <div class="card kpi" style="--kc:var(--c-pow)" data-go="leistung" title="Details öffnen"><svg class="spark" id="sp-c-pow" aria-hidden="true"></svg><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><div class="label">Leistung gesamt</div><div class="val" id="kPow">–</div><div class="hint" id="kPowH">Pumpe, Lüfter, LEDs</div></div>
     </div>
   </section>
   <section class="grid ov2">
     <div class="card">
-      <div class="eyebrow">Trend der letzten 30 min</div><h2 style="margin-top:2px">Vorhersage</h2>
+      <h2>Prognose</h2>
       <div class="fc" id="forecast"></div>
-      <p class="note">Lineare Trends aus den letzten 30 Minuten, ab fünf Messpunkten. Je gleichmäßiger die Werte, desto verlässlicher.</p>
+      
     </div>
     <div class="card">
-      <div class="eyebrow">Meldungen</div><h2 style="margin-top:2px">Alarme</h2>
-      <ul class="alarms" id="alarms"><li class="empty">Keine Alarme.</li></ul>
+      <h2>Meldungen</h2>
+      <ul class="alarms" id="alarms"><li class="empty">Alles in Ordnung.</li></ul>
     </div>
   </section>
   </div>
 
   <div class="page" data-tabs="steuerung">
   <section aria-label="Aktoren">
-    <div class="eyebrow" style="margin:4px 0 10px">Steuerung</div>
+    
     <div class="grid acts" id="acts"></div>
   </section>
   <section class="grid steer">
     <div class="card">
-      <div class="eyebrow">Regelung</div><h2 style="margin-top:2px">Schwellwerte</h2>
+      <h2>Einstellungen der Regelung</h2>
       <form class="cfg" id="cfgForm">
-        <label for="c_temp_on">Lüfter an über (°C)</label><input id="c_temp_on" type="number" step="0.5">
+        <label for="c_temp_on">Lüfter an ab (°C)</label><input id="c_temp_on" type="number" step="0.5">
         <label for="c_temp_off">Lüfter aus unter (°C)</label><input id="c_temp_off" type="number" step="0.5">
-        <label for="c_soil_min">Gießen unter Bodenfeuchte (%)</label><input id="c_soil_min" type="number" step="1">
+        <label for="c_soil_min">Gießen unter (%)</label><input id="c_soil_min" type="number" step="1">
         <label for="c_pump_s">Pumpdauer (s)</label><input id="c_pump_s" type="number" step="1" min="1">
-        <label for="c_pump_pause_min">Sickerpause (min)</label><input id="c_pump_pause_min" type="number" step="1" min="1">
-        <label for="c_led_start">LED-Fenster ab</label><input id="c_led_start" type="time">
-        <label for="c_led_end">LED-Fenster bis</label><input id="c_led_end" type="time">
-        <label for="c_irr_full_ma">Volle Sonne (1000 W/m²) bei (mA)</label><input id="c_irr_full_ma" type="number" step="any" min="0.01">
-        <label for="c_manual_timeout_min">Handbetrieb endet nach (min)</label><input id="c_manual_timeout_min" type="number" step="1" min="1">
+        <label for="c_pump_pause_min">Pause nach dem Gießen (min)</label><input id="c_pump_pause_min" type="number" step="1" min="1">
+        <label for="c_led_start">LEDs frühestens ab</label><input id="c_led_start" type="time">
+        <label for="c_led_end">LEDs spätestens bis</label><input id="c_led_end" type="time">
+        <label for="c_irr_full_ma">Solarpanel bei voller Sonne (mA)</label><input id="c_irr_full_ma" type="number" step="any" min="0.01">
+        <label for="c_manual_timeout_min">Zurück zur Automatik nach (min)</label><input id="c_manual_timeout_min" type="number" step="1" min="1">
         <label for="c_soil_dry">Boden trocken (Rohwert)</label><div class="calib"><input id="c_soil_dry" type="number" step="1"><button type="button" class="btn ghost sm" data-cal="soil_dry" title="aktuellen Rohwert übernehmen">jetzt</button></div>
         <label for="c_soil_wet">Boden nass (Rohwert)</label><div class="calib"><input id="c_soil_wet" type="number" step="1"><button type="button" class="btn ghost sm" data-cal="soil_wet" title="aktuellen Rohwert übernehmen">jetzt</button></div>
-        <div class="full"><button class="btn primary" type="submit">An ESP32 senden</button><span class="pending" id="cfgMsg" style="margin:0"></span></div>
+        <div class="full"><button class="btn primary" type="submit">Speichern</button><span class="pending" id="cfgMsg" style="margin:0"></span></div>
       </form>
-      <p class="note">Die LEDs ergänzen nur das fehlende Sonnenlicht: Helligkeit = 100 % − Einstrahlung / „volle Sonne“. Einstrahlung in W/m² = gemessener Strom ÷ Strom bei voller Sonne × 1000.</p>
-      <p class="note">Bodenfeuchte kalibrieren: Sensor an die Luft halten und bei „trocken“ auf „jetzt“ klicken, dann ins Wasserglas stellen und bei „nass“ auf „jetzt“ klicken. Danach „An ESP32 senden“. Aktueller Rohwert: <b id="rawNow">–</b></p>
+      
+      <p class="note">Kalibrieren: Sensor an der Luft → „trocken: jetzt“, im Wasser → „nass: jetzt“, dann speichern. Rohwert: <b id="rawNow">–</b></p>
     </div>
     <div class="card">
-      <div class="eyebrow">Verbindung</div><h2 style="margin-top:2px">Kommunikation</h2>
+      <h2>Verbindungsqualität</h2>
       <dl class="comm">
-        <dt>Empfangene Nachrichten</dt><dd id="mRx">0</dd>
-        <dt>Verlorene Nachrichten</dt><dd id="mLoss">–</dd>
-        <dt>Befehlslatenz (Median)</dt><dd id="mLat">–</dd>
-        <dt>Befehlslatenz (max.)</dt><dd id="mLatMax">–</dd>
-        <dt>Alter der letzten Messung</dt><dd id="mAge">–</dd>
+        <dt>Nachrichten empfangen</dt><dd id="mRx">0</dd>
+        <dt>Nachrichten verloren</dt><dd id="mLoss">–</dd>
+        <dt>Reaktionszeit (typisch)</dt><dd id="mLat">–</dd>
+        <dt>Reaktionszeit (max.)</dt><dd id="mLatMax">–</dd>
+        <dt>Letzte Messung vor</dt><dd id="mAge">–</dd>
         <dt>Verbindungsabbrüche</dt><dd id="mDrop">0</dd>
       </dl>
-      <p class="note">Verlust aus Lücken in der Sequenznummer, Latenz vom Befehl bis zur Bestätigung im Status-Topic.</p>
+      
     </div>
   </section>
   </div>
 
   <section class="card" data-tabs="leistung klima">
     <div class="toolbar">
-      <div><div class="eyebrow">Zeitraum</div><h2 style="margin:2px 0 0" id="tbTitle">Verläufe</h2></div>
+      <div><h2 style="margin:0" id="tbTitle">Verlauf</h2></div>
       <div class="seg" id="winSeg" role="group" aria-label="Zeitraum" style="margin-left:18px">
         <button type="button" data-min="15">15 min</button>
         <button type="button" data-min="60" class="on">1 h</button>
         <button type="button" data-min="360">6 h</button>
         <button type="button" data-min="1440">24 h</button>
-        <button type="button" data-min="custom">Eigener …</button>
+        <button type="button" data-min="custom">Zeitraum …</button>
       </div>
       <button class="btn ghost" id="btnCsv" type="button" style="margin-left:auto">CSV exportieren</button>
     </div>
@@ -388,7 +388,7 @@ code{font-size:12px;background:rgba(181,224,74,.10);color:var(--lime);padding:2p
   </section>
   <section class="grid pwrow">
     <div class="card">
-      <div><div class="chart-head"><h3>Einstrahlung</h3><span class="unit">W/m² · aus dem PV-Kurzschlussstrom</span></div><div class="chart" id="chIrr"></div></div>
+      <div><div class="chart-head"><h3>Einstrahlung</h3><span class="unit">W/m² (geschätzt)</span></div><div class="chart" id="chIrr"></div></div>
     </div>
     <div class="card">
       <div><div class="chart-head"><h3>Energie im gewählten Zeitraum</h3><span class="unit">Wh</span></div><div id="energyTable"></div></div>
@@ -410,12 +410,12 @@ code{font-size:12px;background:rgba(181,224,74,.10);color:var(--lime);padding:2p
   <section class="grid">
     <div class="card">
       <div class="toolbar">
-        <div><div class="eyebrow">Tageswerte</div><h2 style="margin:2px 0 0">Auswertung</h2></div>
+        <div><h2 style="margin:0">Tageswerte</h2></div>
         <div class="seg" id="daySeg" role="group" aria-label="Zeitraum" style="margin-left:18px">
           <button type="button" data-days="7" class="on">7 Tage</button>
           <button type="button" data-days="14">14 Tage</button>
           <button type="button" data-days="30">30 Tage</button>
-          <button type="button" data-days="custom">Eigener …</button>
+          <button type="button" data-days="custom">Zeitraum …</button>
         </div>
         <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn ghost" id="btnCsvDays" type="button">Tageswerte (CSV)</button>
@@ -439,7 +439,7 @@ code{font-size:12px;background:rgba(181,224,74,.10);color:var(--lime);padding:2p
 
   <div class="page" data-tabs="bauteile">
   <section aria-label="Bauteile">
-    <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:4px 0 10px"><div class="eyebrow">Hardware</div><span class="note" style="margin:0">Im 3D-Modell ein Bauteil antippen, um hierher zu springen.</span></div>
+    
     <div class="grid comps" id="comps"></div>
   </section>
   </div>
@@ -530,23 +530,23 @@ function publish(sub, obj, retain=false){
 
 function connectMqtt(){
   disconnectAll();
-  if (!window.mqtt){ setBroker("bad","MQTT-Bibliothek nicht geladen (offline?)"); return; }
+  if (!window.mqtt){ setBroker("bad","Keine Internetverbindung"); return; }
   S.prefix = $("inPrefix").value.trim().replace(/\/$/,"") || "gh/01";
   const url = $("inUrl").value.trim(), user = $("inUser").value.trim(), pass = $("inPass").value;
   try { localStorage.setItem("gh-mqtt", JSON.stringify({url, user, pass})); } catch(_) {}
   loadHistory();                                   // Verlauf kommt aus der Datenbank, unabhängig vom Broker
-  if (!pass){ setBroker("warn","Passwort für den Broker eingeben"); $("settings").classList.add("open"); return; }
+  if (!pass){ setBroker("warn","Passwort fehlt"); $("settings").classList.add("open"); return; }
   setBroker("warn","Verbinde …");
   try{
     S.client = mqtt.connect(url, {clientId:"twin-dashboard-"+Math.random().toString(16).slice(2,8), username:user, password:pass, reconnectPeriod:3000, connectTimeout:8000});
   }catch(e){ setBroker("bad","Ungültige Broker-Adresse"); return; }
   S.client.on("connect", () => {
-    S.connected = true; S.everConnected = true; setBroker("ok","Broker verbunden");
+    S.connected = true; S.everConnected = true; setBroker("ok","Verbunden");
     S.client.subscribe(topic("#"), {qos:1});
     loadHistory();
   });
-  S.client.on("reconnect", () => setBroker("warn","Verbinde erneut …"));
-  S.client.on("close", () => { if (S.connected) S.drops++; S.connected = false; if (S.client) setBroker("bad","Broker getrennt"); });
+  S.client.on("reconnect", () => setBroker("warn","Verbinde …"));
+  S.client.on("close", () => { if (S.connected) S.drops++; S.connected = false; if (S.client) setBroker("bad","Getrennt"); });
   S.client.on("error", err => setBroker("bad","Fehler: "+(err && err.message || "Verbindung")));
   setTimeout(() => { if (!S.connected && S.client) $("settings").classList.add("open"); }, 4000);
   S.client.on("message", (t, payload) => {
@@ -559,8 +559,8 @@ function connectMqtt(){
 function disconnectAll(){
   if (S.client){ const c=S.client; S.client=null; S.connected=false; try{c.end(true);}catch(_){} }
   if (S.demo){ S.demo.stop(); S.demo=null; }
-  $("demoBanner").classList.remove("show"); $("btnDemo").textContent="Demo starten";
-  setBroker("", "Nicht verbunden");
+  $("demoBanner").classList.remove("show");
+  setBroker("", "Offline");
 }
 function setBroker(cls, text){ $("dotBroker").className = "dot "+cls; $("txtBroker").textContent = text; }
 
@@ -598,7 +598,7 @@ function handle(sub, m){
       const p = S.pending[m.ack]; const lat = Date.now() - p.sent;
       S.latencies.push(lat); if (S.latencies.length > 200) S.latencies.shift();
       delete S.pending[m.ack];
-      const el = $("pend-"+p.act); if (el) el.textContent = `Bestätigt nach ${lat} ms`;
+      const el = $("pend-"+p.act); if (el) el.textContent = `Erledigt (${lat} ms)`;
       setTimeout(() => { if (el && el.textContent.startsWith("Bestätigt")) el.textContent=""; }, 4000);
     }
     renderActs();
@@ -622,10 +622,10 @@ function sendCmd(act, body){
   const id = `c${Date.now().toString(36)}${(cmdCounter++).toString(36)}`;
   const ok = publish(`cmd/${act}`, {id, ts:Date.now(), ...body});
   const el = $("pend-"+act);
-  if (!ok){ if (el) el.textContent = "Nicht verbunden – Befehl nicht gesendet."; return; }
+  if (!ok){ if (el) el.textContent = "Keine Verbindung"; return; }
   S.pending[id] = {act, sent:Date.now()};
-  if (el) el.textContent = "Gesendet, warte auf Bestätigung …";
-  setTimeout(() => { if (S.pending[id]){ delete S.pending[id]; if (el) el.textContent = "Keine Bestätigung vom ESP32 (Timeout 5 s)."; } }, 5000);
+  if (el) el.textContent = "Wird ausgeführt …";
+  setTimeout(() => { if (S.pending[id]){ delete S.pending[id]; if (el) el.textContent = "ESP32 antwortet nicht"; } }, 5000);
 }
 
 /* ---------------- Aktor-Karten ---------------- */
@@ -633,9 +633,9 @@ function buildActs(){
   $("acts").innerHTML = ACTS.map(a => `
     <div class="card act" id="act-${a.key}">
       <div class="act-head"><span class="aico" style="background:color-mix(in srgb, ${a.color} 20%, transparent);color:${a.color}">${ICONS[a.key]}</span><h3>${a.name}</h3><span class="state" id="st-${a.key}"><span class="badge neutral">–</span></span></div>
-      <div class="row"><span>Betriebsart</span><span id="md-${a.key}">–</span></div>
-      ${a.pwm ? `<div class="row"><span>Stellwert</span><span id="pw-${a.key}">–</span></div>` : ""}
-      <div class="row"><span>Leistung (INA226)</span><span id="w-${a.key}">–</span></div>
+      <div class="row"><span>Modus</span><span id="md-${a.key}">–</span></div>
+      ${a.pwm ? `<div class="row"><span>Stufe</span><span id="pw-${a.key}">–</span></div>` : ""}
+      <div class="row"><span>Leistung</span><span id="w-${a.key}">–</span></div>
       <div class="reason" id="rs-${a.key}"></div>
       <div class="seg" role="group" aria-label="${a.name} steuern">
         <button type="button" data-act="${a.key}" data-cmd="auto">Automatik</button>
@@ -643,7 +643,7 @@ function buildActs(){
           ? `<button type="button" data-act="pump" data-cmd="pulse">Pumpstoß</button><button type="button" data-act="pump" data-cmd="off">Aus</button>`
           : `<button type="button" data-act="${a.key}" data-cmd="on">An</button><button type="button" data-act="${a.key}" data-cmd="off">Aus</button>`}
       </div>
-      ${a.pwm ? `<div class="slider"><span>Stellwert</span><input type="range" min="0" max="100" step="5" value="100" id="sl-${a.key}" aria-label="${a.name} Stellwert"><span id="slv-${a.key}" style="width:42px;text-align:right">100 %</span></div>` : ""}
+      ${a.pwm ? `<div class="slider"><span>Stufe</span><input type="range" min="0" max="100" step="5" value="100" id="sl-${a.key}" aria-label="${a.name} Stellwert"><span id="slv-${a.key}" style="width:42px;text-align:right">100 %</span></div>` : ""}
       <div class="pending" id="pend-${a.key}"></div>
     </div>`).join("");
   $("acts").addEventListener("click", e => {
@@ -687,26 +687,26 @@ function renderActs(){
 function renderKpis(){
   const c = S.last.climate, e = S.last.energy;
   $("kTemp").innerHTML = c ? `${fmt(c.temp)}<small>°C</small>` : "–";
-  $("kTempH").textContent = c ? `Lüfter an über ${fmt(S.cfg.temp_on)} °C` : "Si7021";
+  $("kTempH").textContent = c ? `Lüfter ab ${fmt(S.cfg.temp_on)} °C` : "Si7021";
   $("kHum").innerHTML = c ? `${fmt(c.hum,0)}<small>%</small>` : "–";
   $("kSoil").innerHTML = c ? `${fmt(c.soil,0)}<small>%</small>` : "–";
   const fcW = S.fc && S.fc.waterShort;
-  $("kSoilH").textContent = c ? (fcW ? `gießen unter ${fmt(S.cfg.soil_min,0)} % · ${fcW}` : `gießen unter ${fmt(S.cfg.soil_min,0)} %`) + (c.soil_raw != null ? ` · Rohwert ${Math.round(c.soil_raw)}` : "") : "Grove-Sensor";
+  $("kSoilH").textContent = c ? (fcW ? `Gießen unter ${fmt(S.cfg.soil_min,0)} % · ${fcW}` : `Gießen unter ${fmt(S.cfg.soil_min,0)} %`) : "Grove-Sensor";
   $("rawNow").textContent = c && c.soil_raw != null ? Math.round(c.soil_raw) : "–";
   if (e && e.irr_ma != null){
     const pct = Math.min(100, Math.round(100*e.irr_ma/(S.cfg.irr_full_ma||100)));
     $("kIrr").innerHTML = `${fmt(wm2(e.irr_ma),0)}<small>W/m²</small>`;
-    $("kIrrH").textContent = `${fmt(e.irr_ma, e.irr_ma < 10 ? 2 : 0)} mA · ${pct} % der vollen Sonne`;
+    $("kIrrH").textContent = `${pct} % von voller Sonne`;
   } else $("kIrr").textContent = "–";
-  if (c && c.tank != null) $("kTank").innerHTML = (c.tank ? `<span class="badge ok">✓ Wasser vorhanden</span>` : `<span class="badge crit">! Tank leer – Pumpe gesperrt</span>`)
-    + (c.tank_level != null && c.tank_level >= 0 ? ` <span class="badge">Stufe ${c.tank_level}/4 · ${c.tank_level*25} %</span>` : c.tank_level === -1 ? ` <span class="badge crit">kein Sensorsignal</span>` : "");
+  if (c && c.tank != null) $("kTank").innerHTML = (c.tank ? `<span class="badge ok">Wasser vorhanden</span>` : `<span class="badge crit">Tank leer</span>`)
+    + (c.tank_level != null && c.tank_level >= 0 ? ` <span class="badge">${c.tank_level*25} %</span>` : c.tank_level === -1 ? ` <span class="badge crit">Sensor prüfen</span>` : "");
   else $("kTank").textContent = "–";
   if (e && POWER_SERIES.some(s => e[s.key] != null)){
     const keys = POWER_SERIES.filter(s => s.key !== "ctrl_w" || S.hasCtrl).map(s => s.key);
     const sum = keys.reduce((s,k) => s + (Number(e[k])||0), 0);
     $("kPow").innerHTML = `${fmt(sum,2)}<small>W</small>`;
-    $("kPowH").textContent = S.hasCtrl ? "Lüfter, Pumpe, LEDs, Steuerung" : "Lüfter, Pumpe, LEDs";
-  } else { $("kPow").textContent = "–"; $("kPowH").textContent = e ? "noch keine INA226 angeschlossen" : "Summe der Verbraucher"; }
+    $("kPowH").textContent = S.hasCtrl ? "alle Verbraucher" : "Pumpe, Lüfter, LEDs";
+  } else { $("kPow").textContent = "–"; $("kPowH").textContent = e ? "keine Messung" : "Pumpe, Lüfter, LEDs"; }
 }
 function spark(id, arr, key, mins=60){
   const el = $(id); if (!el) return;
@@ -740,13 +740,13 @@ function renderComm(){
   const lastTs = Math.max(S.last.climate?.ts||0, S.last.energy?.ts||0);
   const age = lastTs ? Math.round((Date.now()-lastTs)/1000) : null;
   $("mAge").textContent = age==null ? "–" : `${age} s`;
-  $("txtAge").textContent = age==null ? "Letzte Daten: –" : `Letzte Daten: vor ${age} s`;
+  $("txtAge").textContent = age==null ? "Keine Daten" : age < 60 ? `Aktualisiert vor ${age} s` : `Aktualisiert vor ${Math.round(age/60)} min`;
   if (age!=null && age < 30){ $("dotEsp").className = "dot ok"; $("txtEsp").textContent = "ESP32 online"; }
   else if (age!=null && age >= 30){ $("dotEsp").className = "dot bad"; $("txtEsp").textContent = "ESP32 offline"; }
   $("mDrop").textContent = S.drops;
 }
 function renderAlarms(){
-  if (!S.alarms.length){ $("alarms").innerHTML = `<li class="empty">Keine Alarme.</li>`; return; }
+  if (!S.alarms.length){ $("alarms").innerHTML = `<li class="empty">Alles in Ordnung.</li>`; return; }
   $("alarms").innerHTML = S.alarms.map(a => `<li><time>${hhmmss(a.ts)}</time><span><span class="badge ${a.level==="critical"?"crit":"warn"}">${a.level==="critical"?"Kritisch":"Warnung"}</span> ${escapeHtml(a.msg||a.code||"")}</span></li>`).join("");
 }
 function integrateWh(rows, keys, maxGap=60000){
@@ -804,7 +804,7 @@ function drawChart(cfg){
   for (const d of data) for (const s of series){ const v=d[s.key]; if (v!=null){ lo=Math.min(lo,v); hi=Math.max(hi,v);} }
   const refs = cfg.ref ? cfg.ref().filter(r => r.v!=null) : [];
   for (const r of refs){ lo=Math.min(lo,r.v); hi=Math.max(hi,r.v); }
-  if (!isFinite(lo)){ host.innerHTML = `<div class="empty" style="padding-top:80px;text-align:center">Noch keine Daten im Zeitraum.</div>`; return; }
+  if (!isFinite(lo)){ host.innerHTML = `<div class="empty" style="padding-top:80px;text-align:center">Keine Daten in diesem Zeitraum</div>`; return; }
   if (cfg.min0) lo = Math.min(0, lo);
   const pad = (hi-lo)*0.08 || 1; if (!cfg.min0) lo -= pad; hi += pad;
   const ticks = niceTicks(lo, hi); lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length-1]);
@@ -868,10 +868,10 @@ $("cfgForm").addEventListener("submit", e => {
   e.preventDefault();
   const next = {};
   for (const k of CFG_KEYS){ const el = $("c_"+k); next[k] = el.type === "time" ? el.value : Number(el.value); }
-  if (next.temp_off >= next.temp_on){ $("cfgMsg").textContent = "„Lüfter aus“ muss unter „Lüfter an“ liegen."; return; }
+  if (next.temp_off >= next.temp_on){ $("cfgMsg").textContent = "„Lüfter aus“ muss kleiner sein als „Lüfter an“."; return; }
   if (next.soil_dry === next.soil_wet){ $("cfgMsg").textContent = "Rohwert „trocken“ und „nass“ müssen sich unterscheiden."; return; }
   const ok = publish("config", next, true);
-  $("cfgMsg").textContent = ok ? "Gesendet (retain). Der ESP32 übernimmt die Werte sofort." : "Nicht verbunden – nicht gesendet.";
+  $("cfgMsg").textContent = ok ? "Gespeichert" : "Nicht gespeichert – keine Verbindung";
   if (ok){ S.cfg = {...S.cfg, ...next}; }
 });
 
@@ -917,7 +917,7 @@ function Demo(){
       if (st.T > c.temp_on){ st.fan.on=true; st.fan.pwm=100; st.fan.reason=`${fmt(st.T)} °C über ${fmt(c.temp_on)} °C`; }
       else if (st.T < c.temp_off){ st.fan.on=false; st.fan.reason=`${fmt(st.T)} °C unter ${fmt(c.temp_off)} °C`; }
     }
-    if (st.pump.on && t >= st.pump.offAt){ st.pump.on=false; st.pump.reason="Pumpstoß beendet, Sickerpause"; }
+    if (st.pump.on && t >= st.pump.offAt){ st.pump.on=false; st.pump.reason="Pause nach dem Gießen"; }
     if (!st.tank && st.pump.on){ st.pump.on=false; st.pump.reason="Tank leer – gesperrt"; }
     if (st.pump.mode==="auto" && !st.pump.on && st.tank && st.soil < c.soil_min && t - st.lastPump > c.pump_pause_min*60000){
       st.pump.on=true; st.pump.offAt=t+c.pump_s*1000; st.lastPump=t; st.pump.reason=`Bodenfeuchte ${fmt(st.soil,0)} % unter ${c.soil_min} %`;
@@ -925,7 +925,7 @@ function Demo(){
     if (st.led.mode==="auto"){
       if (!inWindow(t)){ st.led.on=false; st.led.pwm=0; st.led.reason="außerhalb des LED-Fensters"; }
       else { const need = Math.round(Math.max(0, Math.min(100, 100 - (irr - 0.5) * 100)));
-        st.led.pwm = need; st.led.on = need >= 5; st.led.reason = `ergänzt fehlendes Licht: ${need} %`; }
+        st.led.pwm = need; st.led.on = need >= 5; st.led.reason = `zu dunkel – ${need} %`; }
     }
   }
   function physics(irr, dtS){
@@ -985,7 +985,7 @@ function startDemo(){
   S.climate=[]; S.energy=[]; S.events=[]; S.seq={}; S.rx=0; S.lost=0; S.latencies=[]; S.alarms=[]; S.api=null; S.daily=null; renderAlarms();
   S.acts = {fan:{}, pump:{}, led:{}};
   S.prefix = "gh/01"; S.demo = new Demo();
-  setBroker("ok","Demo-Modus"); $("demoBanner").classList.add("show"); $("btnDemo").textContent="Demo beenden";
+  setBroker("ok","Testdaten"); $("demoBanner").classList.add("show");
   tick();
 }
 
@@ -1099,9 +1099,9 @@ async function applyRange(){
   if (S.api && !S.demo){
     $("rMsg").textContent = "Lade …";
     try { const h = await apiGet(`/api/history?from=${f}&to=${t}`); S.rangeData = {climate:h.climate, energy:h.energy}; S.rangeBucket = h.bucket_ms;
-      $("rMsg").textContent = `${h.energy.length + h.climate.length} Messpunkte` + (h.bucket_ms > 5000 ? `, gemittelt über je ${Math.round(h.bucket_ms/60000) || "<1"} min` : ""); }
-    catch(_){ $("rMsg").textContent = "Server nicht erreichbar, zeige nur Daten seit dem Öffnen der Seite."; }
-  } else $("rMsg").textContent = S.demo ? "Demo: nur simulierte Daten seit Start." : "Ohne Server nur Daten seit dem Öffnen der Seite.";
+      $("rMsg").textContent = ""; }
+    catch(_){ $("rMsg").textContent = "Verlauf gerade nicht verfügbar."; }
+  } else $("rMsg").textContent = "";
   drawCharts(); renderEnergy();
 }
 $("rApply").addEventListener("click", applyRange);
@@ -1198,9 +1198,8 @@ function renderEval(){
   const st = (t, v, u, s) => `<div class="st"><div class="t">${t}</div><div class="v">${v}${u ? `<small>${u}</small>` : ""}</div><div class="s">${s}</div></div>`;
   const T = today || {};
   $("evToday").innerHTML =
-    st("Energie heute", fmt(T.wh_total, T.wh_total < 1 ? 3 : 2), "Wh", T.hours != null ? `aus ${hm(T.hours)} Messzeit` : "noch keine Daten") +
-    st("LED-Ersparnis heute", T.led_saved_pct != null ? fmt(T.led_saved_pct,0) : "–", T.led_saved_pct != null ? "%" : "",
-       T.led_saved_wh != null ? `${fmt(T.led_saved_wh,2)} Wh weniger als „immer 100 %“` : "braucht Messwerte der LED-Leistung") +
+    st("Energie heute", fmt(T.wh_total, T.wh_total < 1 ? 3 : 2), "Wh", T.hours != null ? `${hm(T.hours)} gemessen` : "noch keine Daten") +
+    st("LED-Energie heute", T.wh && T.wh.led_w != null ? fmt(T.wh.led_w,2) : "–", "Wh", "") +
     st("Gießvorgänge heute", T.pump_count != null ? T.pump_count : "–", "", T.pump_s != null ? `Pumpe lief ${T.pump_s} s` : "") +
     st("Lüfter-Laufzeit heute", hm(T.fan_h), "", T.temp_max != null ? `Temperatur ${fmt(T.temp_min)} bis ${fmt(T.temp_max)} °C` : "");
   drawDayChart(days);
@@ -1211,11 +1210,9 @@ function renderEval(){
       <td>${d.temp_min != null ? `${fmt(d.temp_min)}–${fmt(d.temp_max)} °C` : "–"}</td><td>${(d.alarms.critical||0)+(d.alarms.warning||0)}</td><td>${hm(d.hours)}</td></tr>`).join("")
       : `<tr><td colspan="9" style="text-align:left;color:var(--muted)">Noch keine Daten.</td></tr>`) + `</tbody>`;
   const pf = S.ledFullW != null ? `LED-Leistung bei 100 % aus eigenen Messungen: ${fmt(S.ledFullW,2)} W. ` : "";
-  $("evNote").textContent = S.demo ? "Demo: Tageswerte nur aus den simulierten Daten seit Start der Demo."
-    : S.api ? `${pf}LED-Ersparnis = Vergleich mit „LEDs im Fenster ${S.cfg.led_start}–${S.cfg.led_end} Uhr immer 100 %“, nur Automatik-Betrieb. Daten liegen in der Online-Datenbank (Supabase).`
-    : "Datenbank (Supabase) nicht erreichbar: nur Werte seit dem Öffnen der Seite.";
+  $("evNote").textContent = S.api || S.demo ? "" : "Tageswerte gerade nicht verfügbar.";
   $("btnCsvAll").disabled = !S.api;
-  $("btnCsvAll").title = S.api ? "Alle aufgezeichneten Rohdaten herunterladen" : "Datenbank (Supabase) nicht erreichbar";
+  $("btnCsvAll").title = S.api ? "Alle aufgezeichneten Rohdaten herunterladen" : "Gerade nicht verfügbar";
 }
 function drawDayChart(days){
   const el = $("chDay"), W = el.clientWidth || 600, H = el.clientHeight || 210, m = {l:44, r:12, t:10, b:26};
@@ -1256,7 +1253,7 @@ $("daySeg").addEventListener("click", e => {
   if (b.dataset.days === "custom"){
     $("dayBox").classList.add("open");
     if (!$("dFrom").value){ const t = new Date(); $("dTo").value = isoDay(t); t.setDate(t.getDate()-13); $("dFrom").value = isoDay(t); }
-    if (!S.api) $("dMsg").textContent = "Eigene Zeiträume brauchen die Datenbank (Supabase).";
+    if (!S.api) $("dMsg").textContent = "Gerade nicht verfügbar.";
     return;
   }
   $("dayBox").classList.remove("open"); S.evRange = null;
@@ -1266,7 +1263,7 @@ $("daySeg").addEventListener("click", e => {
 $("dApply").addEventListener("click", () => {
   const f = $("dFrom").value, t = $("dTo").value;
   if (!f || !t || t < f){ $("dMsg").textContent = "Bitte „von“ vor „bis“ wählen."; return; }
-  if (!S.api){ $("dMsg").textContent = "Eigene Zeiträume brauchen die Datenbank (Supabase)."; return; }
+  if (!S.api){ $("dMsg").textContent = "Gerade nicht verfügbar."; return; }
   S.evRange = {from:f, to:t}; $("dMsg").textContent = ""; loadDaily();
 });
 $("btnCsvDays").addEventListener("click", () => {
@@ -1282,12 +1279,12 @@ $("btnCsvDays").addEventListener("click", () => {
 $("btnCsvAll").addEventListener("click", () => {
   if (!S.api) return;
   const q = S.evRange ? `from=${new Date(S.evRange.from+"T00:00:00").getTime()}&to=${new Date(S.evRange.to+"T00:00:00").getTime()+86400000}` : `days=${S.evDays}`;
-  exportCsvAll(new URLSearchParams(q)).catch(() => alert("Export fehlgeschlagen: Datenbank nicht erreichbar."));
+  exportCsvAll(new URLSearchParams(q)).catch(() => alert("Export gerade nicht möglich."));
 });
 $("cfgForm").addEventListener("click", e => {
   const b = e.target.closest("button[data-cal]"); if (!b) return;
   const raw = S.last.climate && S.last.climate.soil_raw;
-  if (raw == null){ $("cfgMsg").textContent = "Noch kein Rohwert vom Sensor."; return; }
+  if (raw == null){ $("cfgMsg").textContent = "Noch kein Messwert."; return; }
   $("c_"+b.dataset.cal).value = Math.round(raw);
   $("cfgMsg").textContent = "Übernommen – zum Speichern „An ESP32 senden“.";
 });
@@ -1357,7 +1354,7 @@ const SVG_PD = `<svg viewBox="0 0 280 200" xmlns="http://www.w3.org/2000/svg">
   <rect x="150" y="70" width="12" height="8" fill="#d8c7a0"/><rect x="150" y="120" width="12" height="8" fill="#d8c7a0"/>
   <circle cx="160" cy="100" r="4" fill="#59e36a"/>
   <rect x="182" y="70" width="24" height="22" rx="3" fill="#d9b45a"/><rect x="182" y="108" width="24" height="22" rx="3" fill="#d9b45a"/>
-  <text x="194" y="66" text-anchor="middle" font-size="8" font-family="Lexend,sans-serif" fill="#dff5e6">+12 V</text>
+  <text x="194" y="66" text-anchor="middle" font-size="8" font-family="Lexend,sans-serif" fill="#dff5e6">+5 V</text>
   <text x="194" y="142" text-anchor="middle" font-size="8" font-family="Lexend,sans-serif" fill="#dff5e6">GND</text>
   <text x="123" y="132" text-anchor="middle" font-size="9" font-family="Lexend,sans-serif" fill="#dff5e6" font-weight="600">PD 12V</text>
 </svg>`;
@@ -1399,8 +1396,8 @@ const COMPONENTS = [
    role:"Schale mit Haube und Lüftungsschieber, 41 × 17 × 23 cm. Hier wachsen die Pflanzen, alle Bauteile sitzen daran.",
    pins:"", live:() => { const c = S.last.climate; return c && c.temp != null ? `innen ${fmt(c.temp)} °C · ${fmt(c.hum,0)} %` : null; }},
   {id:"esp32", name:"ESP32-WROOM-32U", sub:"Mikrocontroller", img:svgUri(SVG_ESP32),
-   role:"Liest alle Sensoren, regelt Lüfter, Pumpe und LEDs selbst und sendet alles per WLAN und MQTT (TLS) an den Cloud-Broker und speichert den Verlauf in der Online-Datenbank. Externe Antenne.",
-   pins:"5 V vom DC/DC-Wandler · I²C an GPIO 21 (SDA) und 22 (SCL)",
+   role:"Liest die Sensoren, regelt Lüfter, Pumpe und LEDs und schickt die Werte über WLAN in die Cloud. Ohne Internet regelt er weiter und liefert die Werte später nach.",
+   pins:"Strom über USB · I²C an GPIO 21 (SDA) und 22 (SCL) · externe Antenne",
    live:() => S.esp == null ? null : S.esp ? "online" : "offline", ok:() => S.esp},
   {id:"sht31", name:"Si7021", sub:"Temperatur und Luftfeuchte", img:svgUri(SVG_SHT),
    role:"Misst das Klima unter der Haube. Daraus entscheidet der ESP32, wann der Lüfter läuft.",
@@ -1411,33 +1408,30 @@ const COMPONENTS = [
   {id:"float", name:"Füllstandssensor", sub:"optisch, 4 Messpunkte (CQRobot)", img:svgUri(SVG_FLOAT),
    role:"Optischer Stab mit 4 Messpunkten. Meldet den Füllstand als Frequenz (20 Hz leer, 50–400 Hz Stufe 1–4). Ist der Tank leer, sperrt der ESP32 die Pumpe gegen Trockenlauf.",
    pins:"grün an GPIO 27 (interner Pull-up) · rot an 3V3 · schwarz an GND", live:() => { const c = S.last.climate; return c && c.tank != null ? (c.tank_level >= 0 ? `Stufe ${c.tank_level}/4` : (c.tank ? "Wasser vorhanden" : "Tank leer")) : null; }, ok:() => S.last.climate && S.last.climate.tank},
-  {id:"pv", name:"PV-Modul", sub:"Einstrahlungssensor", img:IMG.pv, cad:true,
-   role:"Versorgt nichts, sondern misst das Sonnenlicht: Sein Kurzschlussstrom steigt mit der Einstrahlung. Danach richtet sich die LED-Helligkeit.",
-   pins:"Kurzschlussstrom über Messwiderstand (INA1 oder Pin 35), PV− auf GND", live:() => { const e = S.last.energy; return e && e.irr_ma != null ? `${fmt(wm2(e.irr_ma),0)} W/m² · ${fmt(e.irr_ma, e.irr_ma < 10 ? 2 : 0)} mA` : null; }},
-  {id:"ina", name:"INA226", sub:"Leistungsmesser", count:5, img:svgUri(SVG_INA),
-   role:"Misst Strom, Spannung und Leistung über einen Shunt. Je einer für PV-Modul, Lüfter, Pumpe, LEDs und den Steuerungszweig.",
-   pins:"I²C 0x41 bis 0x45 (0x40 belegt der Si7021) · Shunt 0,1 Ω", live:() => { const e = S.last.energy; if (!e) return null; const v = ["fan_w","pump_w","led_w","ctrl_w"].map(k => e[k]).filter(x => x != null); return v.length ? `gesamt ${fmt(v.reduce((a,b)=>a+b,0),2)} W` : null; }},
-  {id:"mosfet", name:"AO3400A + SS34", sub:"MOSFET-Schalter mit Freilaufdiode", count:3, img:svgUri(SVG_MOSFET),
-   role:"Schalten die 12-V-Verbraucher, Lüfter und LEDs stufenlos per PWM. Die Diode schützt vor Spannungsspitzen der Motoren.",
-   pins:"Gate an GPIO 25 (Lüfter), 26 (Pumpe), 33 (LEDs)", live:() => { const a = S.acts; if (!a.fan || a.fan.on == null) return null; return `Q1 ${a.fan.on?"an":"aus"} · Q2 ${a.pump.on?"an":"aus"} · Q3 ${a.led.on?"an":"aus"}`; }},
-  {id:"fan", name:"Lüfter 12 V", sub:"Abluft", img:IMG.luefter, cad:true,
+  {id:"pv", name:"Mini-Solarpanel", sub:"5 V · 0,5 W · Lichtsensor", img:IMG.pv, cad:true,
+   role:"Misst das Sonnenlicht: Je heller es ist, desto mehr Strom fließt. Danach richten sich die LEDs.",
+   pins:"Strom über INA226 (0x41) · VIN− direkt an GND", live:() => { const e = S.last.energy; return e && e.irr_ma != null ? `${fmt(wm2(e.irr_ma),0)} W/m² · ${fmt(e.irr_ma, e.irr_ma < 10 ? 2 : 0)} mA` : null; }},
+  {id:"ina", name:"INA226", sub:"Strom- und Leistungsmesser", count:3, img:svgUri(SVG_INA),
+   role:"Misst Strom, Spannung und Leistung über einen 0,1-Ω-Widerstand.",
+   pins:"0x41 Solarpanel · 0x42 Pumpe · 0x44 LEDs", live:() => { const e = S.last.energy; if (!e) return null; const v = ["fan_w","pump_w","led_w","ctrl_w"].map(k => e[k]).filter(x => x != null); return v.length ? `gesamt ${fmt(v.reduce((a,b)=>a+b,0),2)} W` : null; }},
+  {id:"mosfet", name:"SS8050 · BD677", sub:"Transistor-Schalter", count:3, img:svgUri(SVG_MOSFET),
+   role:"Schalten Lüfter, Pumpe und LEDs. Eine Diode (SB120) an Lüfter und Pumpe schützt vor Spannungsspitzen.",
+   pins:"GPIO 25 Lüfter · GPIO 26 Pumpe · GPIO 33 LEDs", live:() => { const a = S.acts; if (!a.fan || a.fan.on == null) return null; return `Lüfter ${a.fan.on?"an":"aus"} · Pumpe ${a.pump.on?"an":"aus"} · LEDs ${a.led.on?"an":"aus"}`; }},
+  {id:"fan", name:"Lüfter 5 V", sub:"Abluft", img:IMG.luefter, cad:true,
    role:"Sitzt an der kurzen Seite und zieht warme, feuchte Luft heraus, sobald es zu warm wird.",
-   pins:"über Q1 an GPIO 25 · Leistung über INA2", live:() => actLive("fan", "fan_w"), ok:() => S.acts.fan && S.acts.fan.on},
-  {id:"pump", name:"Pumpe 12 V", sub:"Bewässerung", img:IMG.pumpe, cad:true,
+   pins:"über SS8050 an GPIO 25", live:() => actLive("fan", "fan_w"), ok:() => S.acts.fan && S.acts.fan.on},
+  {id:"pump", name:"Schlauchpumpe 5 V", sub:"Bewässerung", img:IMG.pumpe, cad:true,
    role:"Pumpt in kurzen Stößen Wasser aus dem Tank in die Erde, danach folgt eine Sickerpause.",
-   pins:"über Q2 an GPIO 26 · Leistung über INA3", live:() => actLive("pump", "pump_w"), ok:() => S.acts.pump && S.acts.pump.on},
-  {id:"led", name:"LED-Leiste 12 V", sub:"Pflanzenlicht", img:IMG.led, cad:true,
-   role:"Ergänzt nur das fehlende Sonnenlicht: je weniger Einstrahlung, desto heller, und nur im LED-Zeitfenster.",
-   pins:"über Q3 an GPIO 33 (PWM) · Leistung über INA4", live:() => actLive("led", "led_w"), ok:() => S.acts.led && S.acts.led.on},
+   pins:"über SS8050 an GPIO 26 · Leistung über INA226 (0x42)", live:() => actLive("pump", "pump_w"), ok:() => S.acts.pump && S.acts.pump.on},
+  {id:"led", name:"LED-Streifen 5 V", sub:"Pflanzenlicht", img:IMG.led, cad:true,
+   role:"Geht nur an, wenn es dunkel ist, und nur in der eingestellten Tageszeit.",
+   pins:"über BD677 an GPIO 33 · Leistung über INA226 (0x44)", live:() => actLive("led", "led_w"), ok:() => S.acts.led && S.acts.led.on},
   {id:"tank", name:"Wassertank", sub:"mit Silikonschlauch", img:IMG.tank, cad:true,
    role:"Wasservorrat neben dem Gewächshaus. Der Schlauch führt von der Pumpe zu den Pflanzen.",
    pins:"Füllstandssensor im Tank", live:() => { const c = S.last.climate; return c && c.tank != null ? (c.tank ? "gefüllt" : "leer") : null; }, ok:() => S.last.climate && S.last.climate.tank},
-  {id:"pd", name:"USB-C PD-Trigger", sub:"12-V-Versorgung", img:svgUri(SVG_PD),
-   role:"Fordert vom USB-C-Netzteil 12 V an. Daraus laufen Lüfter, Pumpe und LEDs.",
-   pins:"Eingang J1 (USB-C) · Ausgang +12 V / GND", live:() => null},
-  {id:"dcdc", name:"DC/DC-Wandler", sub:"12 V → 5 V", img:svgUri(SVG_DCDC),
-   role:"Macht aus den 12 V die 5 V für den ESP32 und die Sensoren. INA5 misst, was dieser Steuerungszweig verbraucht.",
-   pins:"U3 · Leistung über INA5", live:() => { const e = S.last.energy; return e && e.ctrl_w != null ? `Steuerung ${fmt(e.ctrl_w,2)} W` : null; }},
+  {id:"pd", name:"USB-C PD-Trigger", sub:"5-V-Versorgung", img:svgUri(SVG_PD),
+   role:"Holt 5 V aus einem USB-C-Ladegerät für Lüfter, Pumpe und LEDs.",
+   pins:"Ausgang +5 V / GND · GND mit dem ESP32 verbunden", live:() => null},
 ];
 function actLive(k, wk){
   const a = S.acts[k], e = S.last.energy || {};
@@ -1500,8 +1494,8 @@ function renderPowerTiles(){
   const vals = keys.map(s => e[s.key]).filter(x => x != null);
   const total = vals.length ? vals.reduce((a,b)=>a+b,0) : null;
   const ina = {fan_w:"INA2", pump_w:"INA3", led_w:"INA4", ctrl_w:"INA5"};
-  $("pwTiles").innerHTML = tile("Gesamt", null, total, "aktuell, alle Verbraucher", "total") +
-    keys.map(s => { const a = avg(s.key); return tile(s.name, s.color, e[s.key] ?? null, `${ina[s.key]} · Ø ${a == null ? "–" : fmt(a,2) + " W"} im Zeitraum`); }).join("");
+  $("pwTiles").innerHTML = tile("Gesamt", null, total, "jetzt", "total") +
+    keys.map(s => { const a = avg(s.key); return tile(s.name, s.color, e[s.key] ?? null, `Ø ${a == null ? "–" : fmt(a,2) + " W"}`); }).join("");
 }
 /* ---------------- Oberfläche ---------------- */
 $("btnSettings").addEventListener("click", () => $("settings").classList.toggle("open"));
