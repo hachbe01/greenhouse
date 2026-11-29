@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Greenhouse · Digital Twin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -268,6 +268,65 @@ code{font-size:12px;background:rgba(181,224,74,.10);color:var(--lime);padding:2p
 .modal-in{width:min(960px,100%);padding:22px}
 .modal-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px}
 .modal-head h2{margin:0;flex:1}
+
+/* ===== Stil B: dunkel, flach, technisch ===== */
+:root{
+  --bg:#121518; --bg2:#121518;
+  --card:#1B1F23; --card-solid:#1B1F23; --card2:#22272C;
+  --line:#2A3036; --line2:#2F363D;
+  --ink:#E8ECEA; --ink2:#A9B2AD; --muted:#7D8781;
+  --lime:#6FCF6F; --lime-ink:#0E1A0F; --good:#6FCF6F; --warn:#E8B04A; --crit:#EF6A62;
+  --c-temp:#F08A5D; --c-hum:#5AA9E6; --c-soil:#C9A57A; --c-irr:#E8C04F; --c-tank:#4CC3B6; --c-pow:#6FCF6F;
+  --grid:rgba(255,255,255,.05); --axis:rgba(255,255,255,.18);
+  --r:10px;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+body{font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg)}
+.top{background:#16191C;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:1px solid var(--line)}
+.brand .logo{background:#22272C;box-shadow:none;border:1px solid var(--line2)}
+.brand .logo svg{stroke:var(--lime)}
+.brand h1{font-weight:600}
+.card{box-shadow:none;border-radius:var(--r)}
+.dot.ok{box-shadow:none}
+.pill{background:transparent;border-color:var(--line2);border-radius:6px}
+.btn{border-radius:6px}
+.btn.primary:hover{filter:none;background:#82DA82}
+.twin{background:#16191C}
+.chip{background:#1B1F23;backdrop-filter:none;border-radius:6px}
+.chip.on i,.comp-live.on i{box-shadow:none}
+.kpi::after{display:none}
+.kpi .ico{border-radius:6px}
+.kpi .val,.pwtile .v,.act-w,.comm dd{font-family:var(--mono);font-variant-numeric:tabular-nums}
+#kTank{font-family:Inter,system-ui,sans-serif}
+.tabs button{border-radius:0;border:0;border-bottom:2px solid transparent;padding:10px 14px}
+.tabs button.on{background:transparent!important;color:var(--ink)!important;border-bottom-color:var(--lime)!important}
+.tabs-in{padding:0 24px}
+.fc .it{border-radius:6px;background:#16191C}
+.fc .it .ico{border-radius:6px;background:#22272C}
+.fc .it .v{font-weight:500}
+.badge{border-radius:4px}
+.kpi .val{font-weight:500;letter-spacing:-.5px}
+.comp-img,.tip3d img{background:#16191C}
+.tip{background:#16191C;box-shadow:none;border-radius:6px}
+.demo-banner{background:transparent;border:1px solid var(--line2);border-left:3px solid var(--warn);border-radius:0;color:var(--ink2)}
+.pwtile.total{background:#22272C}
+.statusbar{border-radius:0;border:1px solid var(--line);border-left:3px solid var(--muted);background:var(--card)}
+.statusbar.ok{background:var(--card);border-color:var(--line);border-left-color:var(--good)}
+.statusbar.warn{background:var(--card);border-color:var(--line);border-left-color:var(--warn)}
+.statusbar.crit{background:var(--card);border-color:var(--line);border-left-color:var(--crit)}
+.statusbar .sb-ico{border-radius:6px;background:#22272C!important;font-size:16px}
+.statusbar.ok .sb-ico{color:var(--good)}.statusbar.warn .sb-ico{color:var(--warn)}.statusbar.crit .sb-ico{color:var(--crit)}
+.statusbar .sb-t{font-weight:500}
+.tgl{background:#3A4248;border-color:#3A4248}
+.tgl i{background:#C9D0CC}
+.tgl.on{background:var(--lime);border-color:var(--lime)}
+.tgl.on i{background:#0E1A0F}
+.autobtn{border-radius:6px}
+.autobtn.on{background:transparent;border-color:var(--lime);color:var(--lime)}
+.seg{border-radius:6px}.seg button{border-radius:4px}
+.modal{background:rgba(8,10,12,.72);backdrop-filter:none}
+.aico{border-radius:6px!important}
+@keyframes flash{0%,60%{border-color:var(--lime);box-shadow:0 0 0 2px var(--lime)}100%{}}
 </style>
 </head>
 <body>
@@ -1633,7 +1692,7 @@ controls.enablePan = false;
 controls.addEventListener("start", () => { controls.autoRotate = false; clearTimeout(window.__rot); });
 controls.addEventListener("end", () => { window.__rot = setTimeout(() => (controls.autoRotate = true), 8000); });
 
-scene.add(new THREE.HemisphereLight(0xdff5e6, 0x0b1a12, 0.55));
+scene.add(new THREE.HemisphereLight(0xe6ecea, 0x121518, 0.55));
 const sun = new THREE.DirectionalLight(0xfff1d6, 2.2);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.002; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
 scene.add(sun);
