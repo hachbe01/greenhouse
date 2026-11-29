@@ -1510,11 +1510,11 @@ const COMPONENTS = [
   {id:"fan", name:"Lüfter 5 V", sub:"Abluft", img:IMG.luefter, cad:true,
    role:"Sitzt an der kurzen Seite und zieht warme, feuchte Luft heraus, sobald es zu warm wird.",
    pins:"über SS8050 an GPIO 25", live:() => actLive("fan", "fan_w"), ok:() => S.acts.fan && S.acts.fan.on},
-  {id:"pump", name:"Schlauchpumpe 5 V", sub:"Bewässerung", img:IMG.pumpe, cad:true,
-   role:"Pumpt in kurzen Stößen Wasser aus dem Tank in die Erde, danach folgt eine Sickerpause.",
+  {id:"pump", name:"Schlauchpumpe 5 V", sub:"Peristaltikpumpe · Bewässerung", img:IMG.pumpe, cad:true,
+   role:"Drehende Rollen drücken den Schlauch zusammen und schieben so Wasser aus dem Tank in die Erde. Pumpt in kurzen Stößen, danach folgt eine Sickerpause.",
    pins:"über SS8050 an GPIO 26 · Leistung über INA226 (0x42)", live:() => actLive("pump", "pump_w"), ok:() => S.acts.pump && S.acts.pump.on},
-  {id:"led", name:"LED-Streifen 5 V", sub:"Pflanzenlicht", img:IMG.led, cad:true,
-   role:"Geht nur an, wenn es dunkel ist, und nur in der eingestellten Tageszeit.",
+  {id:"led", name:"LED-Streifen 5 V", sub:"Pflanzenlicht · rot/blau", img:IMG.led, cad:true,
+   role:"Laufen rundum am Rand des Deckels und leuchten lila (rotes und blaues Licht, das Pflanzen am besten nutzen). Gehen nur an, wenn es dunkel ist, und nur in der eingestellten Tageszeit.",
    pins:"über BD677 an GPIO 33 · Leistung über INA226 (0x44)", live:() => actLive("led", "led_w"), ok:() => S.acts.led && S.acts.led.on},
   {id:"tank", name:"Wassertank", sub:"mit Silikonschlauch", img:IMG.tank, cad:true,
    role:"Wasservorrat neben dem Gewächshaus. Der Schlauch führt von der Pumpe zu den Pflanzen.",
@@ -1552,7 +1552,7 @@ function renderComponents(){
 }
 // für die 3D-Ansicht: Bauteil -> Karte und Vorschaubild
 window.__components = {
-  map: {"Lüfter":"fan","LEDs":"led","Pumpe":"pump","Wassertank":"tank","Schlauch":"tank","Klimasensor":"sht31","Bodenfeuchtesensor":"soil",
+  map: {"Lüfter":"fan","LEDs":"led","Pumpe":"pump","Wassertank":"tank","Schlauch":"tank","Klimasensor":"sht31","Bodenfeuchtesensor":"soil","Füllstandssensor":"float",
         "PV-Modul · Lichtsensor":"pv","Haube":"gewaechshaus","Schale":"gewaechshaus","Designring":"gewaechshaus","Erde":"gewaechshaus","Pflanze":"gewaechshaus","Lüftungsschieber":"gewaechshaus"},
   img: id => (COMPONENTS.find(c => c.id === id) || {}).img,
   focus: id => { const el = $("comp-"+id); if (!el) return; el.scrollIntoView({behavior:"smooth", block:"center"}); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); },
@@ -1705,11 +1705,99 @@ glow.rotation.x = -Math.PI / 2; scene.add(glow);
 
 const parts = {};        // name -> Object3D
 let baseOff = null, fanPivot = null, ledLight = null, model = null, fanAngle = 0;
+let ledGroup = null, ledDotMat = null, pumpRotor = null; const haubeMats = [];
+
+// Echte Bauteile nachbilden: Schlauchpumpe (Peristaltik) und lila LED-Streifen rundum im Deckel.
+// Maße in mm, wie im CAD-Modell.
+function buildRealParts() {
+  for (const n of ["Pumpe_12V", "LED_Leiste_12V", "LED_Halter_R", "LED_Halter_L", "SHT31_Temp_Feuchte", "Bodenfeuchtesensor", "Lueftungsschieber", "Schieber_Lasche"]) {
+    const o = parts[n]; if (o && o.parent) o.parent.remove(o); delete parts[n];
+  }
+  const std = (color, rough = 0.5, metal = 0) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+  const cylX = (r, len, mat, x, y, z, seg = 40) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg), mat);
+    m.rotation.z = Math.PI / 2; m.position.set(x, y, z); m.castShadow = true; return m; };
+
+  // Schlauchpumpe: Motor (Metall) + weißer Pumpenkopf mit klarem Deckel, innen drei Rollen
+  const pump = new THREE.Group(); pump.name = "Pumpe_Schlauchpumpe";
+  const cy = 90, cz = -40, white = std(0xf1f1ec, 0.45), metal = std(0x9ea4a9, 0.32, 0.85), cream = std(0xd9d3c0, 0.6);
+  pump.add(cylX(13, 26, metal, 136, cy, cz));
+  pump.add(cylX(12.5, 4, cream, 121, cy, cz));
+  pump.add(cylX(5, 3, cream, 118, cy, cz));
+  for (const [dy, col] of [[5, 0xc0392b], [-5, 0x1d1d1d]]) pump.add(cylX(1.2, 14, std(col, 0.6), 112, cy + dy, cz, 10));
+  pump.add(cylX(20, 12, white, 155, cy, cz));
+  const ear = new THREE.Mesh(new THREE.BoxGeometry(4, 50, 22), white); ear.position.set(150, cy, cz); ear.castShadow = true; pump.add(ear);
+  const cover = cylX(18, 3, new THREE.MeshPhysicalMaterial({ color: 0xeaf6fb, transparent: true, opacity: 0.35, roughness: 0.05, depthWrite: false }), 162.5, cy, cz);
+  cover.renderOrder = 2; pump.add(cover);
+  pumpRotor = new THREE.Group(); pumpRotor.position.set(160, cy, cz);
+  pumpRotor.add(cylX(4, 6, std(0xbfc3c6, 0.4, 0.4), 0, 0, 0, 16));
+  for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3;
+    pumpRotor.add(cylX(4.5, 6, std(0xe6e6e0, 0.35), 0, Math.cos(a) * 10, Math.sin(a) * 10, 20)); }
+  pump.add(pumpRotor);
+  const tubeMat = new THREE.MeshPhysicalMaterial({ color: 0xe4f1f5, transparent: true, opacity: 0.55, roughness: 0.15, depthWrite: false });
+  pump.add(cylX(3, 18, tubeMat, 168, cy + 7, cz, 16));
+  pump.add(cylX(3, 18, tubeMat, 168, cy - 7, cz, 16));
+  pump.position.set(105, 38, 18);   // außen, auf dem Tankdeckel
+  model.add(pump);
+
+  // Runder Drehverschluss oben mittig im Deckel (Lüftung)
+  const vent = new THREE.Group(); vent.name = "Drehverschluss";
+  const ventMat = new THREE.MeshPhysicalMaterial({ color: 0xe6f6fb, transparent: true, opacity: 0.45, roughness: 0.08, clearcoat: 1 });
+  const vBase = new THREE.Mesh(new THREE.CylinderGeometry(30, 31, 4, 48), ventMat); vBase.position.y = 232; vent.add(vBase);
+  const vTop = new THREE.Mesh(new THREE.CylinderGeometry(27, 28, 4, 48), ventMat); vTop.position.y = 236; vent.add(vTop);
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, slot = new THREE.Mesh(new THREE.BoxGeometry(12, 1, 3), std(0x9fb3ba, 0.4));
+    slot.position.set(Math.cos(a) * 17, 238.2, Math.sin(a) * 17); slot.rotation.y = -a; vent.add(slot); }
+  const knob = new THREE.Mesh(new THREE.BoxGeometry(30, 7, 5), ventMat); knob.position.y = 241; vent.add(knob);
+  model.add(vent);
+
+  // Si7021 (Temperatur/Luftfeuchte): kleine blaue Platine oben unter der Haube
+  const si = new THREE.Group(); si.name = "Si7021";
+  const pcbBlue = std(0x1f4fa8, 0.5), gold = std(0xd4af37, 0.3, 0.9);
+  const sb = new THREE.Mesh(new THREE.BoxGeometry(18, 1.6, 18), pcbBlue); si.add(sb);
+  const chip = new THREE.Mesh(new THREE.BoxGeometry(4, 1.4, 4), std(0xf2f2f2, 0.4)); chip.position.set(0, -1.4, 0); si.add(chip);
+  si.position.set(-70, 222, 0); model.add(si);
+
+  // Grove Bodenfeuchtesensor: Platine mit zwei Gabelzinken in der Erde
+  const soil = new THREE.Group(); soil.name = "Bodenfeuchtesensor";
+  const head = new THREE.Mesh(new THREE.BoxGeometry(20, 22, 1.6), pcbBlue); head.position.set(0, 100, 0); soil.add(head);
+  const plug = new THREE.Mesh(new THREE.BoxGeometry(10, 6, 6), std(0xf2f2f2, 0.5)); plug.position.set(0, 112, 0); soil.add(plug);
+  for (const dx of [-6, 6]) { const prong = new THREE.Mesh(new THREE.BoxGeometry(5, 60, 1.6), pcbBlue); prong.position.set(dx, 60, 0); soil.add(prong);
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(3, 50, 1.8), gold); pad.position.set(dx, 58, 0); soil.add(pad); }
+  soil.position.set(-165, 0, 40); soil.traverse(o => o.isMesh && (o.castShadow = true)); model.add(soil);
+
+  // CQRobot Füllstandssensor: Stab mit 4 Messpunkten im Wassertank
+  const lvl = new THREE.Group(); lvl.name = "Fuellstand_Sensor";
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 104, 24), new THREE.MeshPhysicalMaterial({ color: 0xdfe8ea, transparent: true, opacity: 0.7, roughness: 0.15 }));
+  rod.position.y = 60; lvl.add(rod);
+  const capL = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 10, 24), std(0x2a2a2a, 0.5)); capL.position.y = 112; lvl.add(capL);
+  for (const y of [22, 42, 62, 82]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 3, 20), std(0x3a3a3a, 0.5)); r.position.y = y; lvl.add(r); }
+  lvl.position.set(236, 0, -24); model.add(lvl);
+
+  // LED-Streifen: ein umlaufender Ring am Deckelrand (wie im echten Gewächshaus)
+  ledGroup = new THREE.Group(); ledGroup.name = "LED_Streifen";
+  ledDotMat = new THREE.MeshStandardMaterial({ color: 0xf3eefa, emissive: new THREE.Color(0xd02cff), emissiveIntensity: 0, roughness: 0.4 });
+  const baseMat = std(0xdcd8e0, 0.6);
+  const ring = (hx, hz, y, r) => {
+    const sh = new THREE.Shape(); sh.moveTo(-hx + r, -hz);
+    sh.lineTo(hx - r, -hz); sh.quadraticCurveTo(hx, -hz, hx, -hz + r);
+    sh.lineTo(hx, hz - r); sh.quadraticCurveTo(hx, hz, hx - r, hz);
+    sh.lineTo(-hx + r, hz); sh.quadraticCurveTo(-hx, hz, -hx, hz - r);
+    sh.lineTo(-hx, -hz + r); sh.quadraticCurveTo(-hx, -hz, -hx + r, -hz);
+    const pts2 = sh.getSpacedPoints(400), pts = pts2.map(p => new THREE.Vector3(p.x, y, p.y));
+    const curve = new THREE.CatmullRomCurve3(pts, true);
+    const band = new THREE.Mesh(new THREE.TubeGeometry(curve, 400, 1.6, 6, true), baseMat); ledGroup.add(band);
+    const len = curve.getLength(), n = Math.floor(len / 9);
+    const dots = new THREE.InstancedMesh(new THREE.BoxGeometry(4, 2, 4), ledDotMat, n), d = new THREE.Object3D();
+    for (let i = 0; i < n; i++) { const p = curve.getPointAt(i / n); d.position.set(p.x, p.y - 1.6, p.z); d.updateMatrix(); dots.setMatrixAt(i, d.matrix); }
+    ledGroup.add(dots);
+  };
+  ring(183, 63, 215, 16);   // einmal rundum, oben in der runden Wölbung des Deckels
+  model.add(ledGroup);
+}
 
 const LABELS = [
-  ["Luefter", "Lüfter"], ["LED", "LEDs"], ["Pumpe", "Pumpe"], ["Wasser", "Wassertank"], ["Tank", "Wassertank"],
-  ["Schlauch", "Schlauch"], ["Erde", "Erde"], ["Setzling", "Pflanze"], ["SHT31", "Klimasensor"],
-  ["Bodenfeuchtesensor", "Bodenfeuchtesensor"], ["PV", "PV-Modul · Lichtsensor"], ["Haube", "Haube"],
+  ["Fuellstand", "Füllstandssensor"], ["Luefter", "Lüfter"], ["LED", "LEDs"], ["Pumpe", "Pumpe"], ["Wasser", "Wassertank"], ["Tank", "Wassertank"],
+  ["Schlauch", "Schlauch"], ["Erde", "Erde"], ["Setzling", "Pflanze"], ["SHT31", "Klimasensor"], ["Si7021", "Klimasensor"], ["Fuellstand", "Füllstandssensor"],
+  ["Bodenfeuchtesensor", "Bodenfeuchtesensor"], ["PV", "PV-Modul · Lichtsensor"], ["Haube", "Haube"], ["Drehverschluss", "Drehverschluss"],
   ["Schale", "Schale"], ["Designring", "Designring"], ["Lueftungsschieber", "Lüftungsschieber"]];
 
 function decodeGlb() {
@@ -1730,6 +1818,7 @@ function setup(gltf) {
     m.material = new THREE.MeshPhysicalMaterial({ color: 0xe6f6fb, transparent: true, opacity: n === "Wassertank" ? 0.22 : 0.16,
       roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, depthWrite: false, side: THREE.DoubleSide });
     m.castShadow = false; m.renderOrder = 2;
+    if (n === "Haube") { m.material.emissive = new THREE.Color(0xa040ff); m.material.emissiveIntensity = 0; haubeMats.push(m.material); }
   }
   for (const m of meshesOf(parts["Wasser"] || new THREE.Object3D())) {
     m.material = new THREE.MeshPhysicalMaterial({ color: 0x3d9be0, transparent: true, opacity: 0.6, roughness: 0.1, depthWrite: false });
@@ -1738,7 +1827,7 @@ function setup(gltf) {
   for (const m of meshesOf(parts["Designring"] || new THREE.Object3D())) { m.material.metalness = 0.85; m.material.roughness = 0.3; }
   for (const m of meshesOf(parts["PV_Zellen"] || new THREE.Object3D())) { m.material.metalness = 0.4; m.material.roughness = 0.25; }
   for (const m of meshesOf(parts["PV_Alurahmen"] || new THREE.Object3D())) { m.material.metalness = 0.9; m.material.roughness = 0.35; }
-  for (const m of meshesOf(parts["LED_Leiste_12V"] || new THREE.Object3D())) { m.material.emissive = new THREE.Color(0xff9ec0); m.material.emissiveIntensity = 0; }
+  buildRealParts();
 
   // Modell zentrieren, auf den Boden stellen und skalieren
   const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
@@ -1763,10 +1852,12 @@ function setup(gltf) {
     const r = parts["Luefter_Rotor"], rc = new THREE.Box3().setFromObject(r).getCenter(new THREE.Vector3());
     fanPivot = new THREE.Object3D(); fanPivot.position.copy(rc); scene.add(fanPivot); fanPivot.attach(r);
   }
-  // Licht der LED-Leiste
-  if (parts["LED_Leiste_12V"]) {
-    const lc = new THREE.Box3().setFromObject(parts["LED_Leiste_12V"]).getCenter(new THREE.Vector3());
-    ledLight = new THREE.PointLight(0xffb8d0, 0, ws.x * 0.9, 1.6); ledLight.position.copy(lc); scene.add(ledLight);
+  // Lila Licht der LED-Streifen im Deckel
+  if (ledGroup) {
+    const lc = new THREE.Box3().setFromObject(ledGroup).getCenter(new THREE.Vector3());
+    ledLight = [];
+    for (const dx of [-0.28, 0, 0.28]) { const L = new THREE.PointLight(0xc23cff, 0, ws.x * 0.75, 0.6);
+      L.position.set(lc.x + dx * ws.x, lc.y - ws.y * 0.12, lc.z); scene.add(L); ledLight.push(L); }
   }
   resize();
 }
@@ -1786,10 +1877,11 @@ function applyState(dt) {
   const fanOn = !!(a.fan && a.fan.on), fanPwm = (a.fan && a.fan.pwm) || 0;
   if (fanPivot && fanOn) { fanAngle += dt * (6 + 30 * fanPwm / 100); fanPivot.rotation.x = fanAngle; }
   const ledOn = !!(a.led && a.led.on), ledPwm = ledOn ? (a.led.pwm || 0) / 100 : 0;
-  for (const m of meshesOf(parts["LED_Leiste_12V"] || new THREE.Object3D())) m.material.emissiveIntensity = 0.2 + 3.2 * ledPwm * (ledOn ? 1 : 0);
-  if (ledLight) ledLight.intensity = 2.2 * ledPwm;
+  if (ledDotMat) ledDotMat.emissiveIntensity = ledOn ? 1 + 5 * ledPwm : 0;
+  if (ledLight) for (const L of ledLight) L.intensity = 12 * ledPwm;
+  for (const hm of haubeMats) { hm.emissiveIntensity = 0.35 * ledPwm; hm.opacity = 0.16 + 0.08 * ledPwm; }
   const pumpOn = !!(a.pump && a.pump.on), pulse = pumpOn ? 0.5 + 0.5 * Math.sin(performance.now() / 160) : 0;
-  for (const m of meshesOf(parts["Pumpe_12V"] || new THREE.Object3D())) { m.material.emissive = new THREE.Color(0x7ddb8c); m.material.emissiveIntensity = 0.9 * pulse; }
+  if (pumpRotor && pumpOn) pumpRotor.rotation.x += dt * 5;
   for (const m of meshesOf(parts["Silikonschlauch"] || new THREE.Object3D())) { m.material.emissive = new THREE.Color(0x3d9be0); m.material.emissiveIntensity = 0.6 * pulse; }
   const w = parts["Wasser"]; if (w) { const target = c.tank === false ? 0.06 : 1; w.scale.y += (target - w.scale.y) * Math.min(1, dt * 2); }
   if (c.soil != null) { tmp.copy(soilDry).lerp(soilWet, Math.max(0, Math.min(1, (c.soil - 15) / 45)));
@@ -1813,6 +1905,8 @@ function valueFor(label) {
     case "Lüfter": return `${st(a.fan)} · ${f(e.fan_w, 2, "W")}`;
     case "LEDs": return `${st(a.led)} · ${f(e.led_w, 2, "W")}`;
     case "Pumpe": return `${st(a.pump)} · ${f(e.pump_w, 2, "W")}`;
+    case "Drehverschluss": return "zum Lüften aufdrehen";
+    case "Füllstandssensor": return c.tank == null ? "–" : c.tank_level >= 0 ? `Stufe ${c.tank_level}/4` : c.tank ? "Wasser vorhanden" : "Tank leer";
     case "Wassertank": case "Schlauch": return c.tank == null ? "–" : c.tank ? "Wasser vorhanden" : "Tank leer";
     case "Erde": case "Bodenfeuchtesensor": case "Pflanze": return `Bodenfeuchte ${f(c.soil, 0, "%")}`;
     case "Klimasensor": return `${f(c.temp, 1, "°C")} · ${f(c.hum, 0, "%")}`;
@@ -1822,7 +1916,8 @@ function valueFor(label) {
 }
 function pick(){
   const hits = ray.intersectObject(model, true);
-  const hit = hits.find(h => { const l = labelFor(h.object); return l && l !== "Haube" && l !== "Lüftungsschieber"; });
+  const ok = (h, skipTank) => { const l = labelFor(h.object); return l && l !== "Haube" && l !== "Lüftungsschieber" && !(skipTank && l === "Wassertank"); };
+  const hit = hits.find(h => ok(h, true)) || hits.find(h => ok(h, false));
   return hit ? labelFor(hit.object) : null;
 }
 let downAt = null;
