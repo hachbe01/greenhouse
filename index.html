@@ -1160,8 +1160,13 @@ async function exportCsvAll(q){
 }
 async function loadHistory(){
   try {
-    const h = await apiGet("/api/history?hours=24");
+    let h = await apiGet("/api/history?hours=24");
     if (S.demo) return;
+    // ESP länger als 24 h offline: dann die letzten 24 h vor dem letzten Messwert zeigen statt einer leeren Seite
+    if (!h.climate.length && !h.energy.length){
+      const last = await sbFetch("climate?select=ts&order=ts.desc&limit=1");
+      if (last.length){ const t = Number(last[0].ts); h = await apiGet(`/api/history?from=${t - 86400000}&to=${t + 60000}`); }
+    }
     S.api = true;
     const firstC = S.climate.length ? S.climate[0].ts : Infinity, firstE = S.energy.length ? S.energy[0].ts : Infinity;
     S.climate = h.climate.filter(d => d.ts < firstC - 1000).concat(S.climate);
