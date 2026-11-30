@@ -451,9 +451,10 @@ body{font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg)}
       <div><h2 style="margin:0" id="tbTitle">Verlauf</h2></div>
       <div class="seg" id="winSeg" role="group" aria-label="Zeitraum" style="margin-left:18px">
         <button type="button" data-min="15">15 min</button>
-        <button type="button" data-min="60" class="on">1 h</button>
+        <button type="button" data-min="60">1 h</button>
         <button type="button" data-min="360">6 h</button>
         <button type="button" data-min="1440">24 h</button>
+        <button type="button" data-min="10080" class="on">7 Tage</button>
         <button type="button" data-min="custom">Zeitraum …</button>
       </div>
       <button class="btn ghost" id="btnCsv" type="button" style="margin-left:auto">CSV exportieren</button>
@@ -533,7 +534,7 @@ body{font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg)}
   <div class="modal" id="chModal" hidden>
     <div class="card modal-in" role="dialog" aria-modal="true" aria-labelledby="mTitle">
       <div class="modal-head"><h2 id="mTitle">Verlauf</h2>
-        <div class="seg" id="mSeg" role="group" aria-label="Zeitraum"><button type="button" data-min="60">1 h</button><button type="button" data-min="360">6 h</button><button type="button" data-min="1440">24 h</button></div>
+        <div class="seg" id="mSeg" role="group" aria-label="Zeitraum"><button type="button" data-min="60">1 h</button><button type="button" data-min="360">6 h</button><button type="button" data-min="1440">24 h</button><button type="button" data-min="10080">7 Tage</button></div>
         <button class="btn ghost sm" id="mClose" type="button">Schließen</button></div>
       <div class="legend" id="lgModal"></div>
       <div class="chart tall" id="chModalHost"></div>
@@ -582,7 +583,7 @@ const S = window.__twin_state = {
   wh: {fan_w:0, pump_w:0, led_w:0, ctrl_w:0}, lastEnergyTs: null, hasCtrl: false,
   seq: {}, rx: 0, lost: 0, drops: 0,
   pending: {}, latencies: [],
-  alarms: [], winMin: 60,
+  alarms: [], winMin: 10080,
   events: [],                         // Schaltvorgänge {ts, act, on}
   api: null, daily: null, ledFullW: null, evDays: 7,
   range: null, rangeData: null,       // eigenes Zeitfenster der Verläufe {from, to} in ms
@@ -607,7 +608,7 @@ const SB_KEY = "sb_publishable_KvYELv_IXhAe2747fsWbGw_Ij9ER2A_";
 function inLedWindow(t){ const d = new Date(t), m = d.getHours()*60+d.getMinutes();
   const [sh,sm] = String(S.cfg.led_start).split(":").map(Number), [eh,em] = String(S.cfg.led_end).split(":").map(Number);
   return m >= sh*60+sm && m < eh*60+em; }
-const MAX_AGE_MS = 24*3600*1000;
+const MAX_AGE_MS = 7*24*3600*1000;
 // Einstrahlung: PV-Kurzschlussstrom ist proportional zur Einstrahlung. "Volle Sonne bei (mA)" = Strom bei 1000 W/m².
 const wm2 = ma => ma == null || isNaN(ma) ? null : ma / (Number(S.cfg.irr_full_ma) || 100) * 1000;
 const $ = id => document.getElementById(id);
@@ -710,7 +711,14 @@ function handle(sub, m){
     $("txtEsp").textContent = S.esp ? "ESP32 online" : "ESP32 offline";
   }
 }
-function trim(arr){ const cut = Date.now() - MAX_AGE_MS; while (arr.length && arr[0].ts < cut) arr.shift(); }
+function trim(arr){
+  const now = Date.now(), cut = now - MAX_AGE_MS; while (arr.length && arr[0].ts < cut) arr.shift();
+  // Live-Werte kommen alle 2 s; nach 2 h reicht ein Punkt pro 30 s, sonst wird die Woche zu schwer
+  arr._n = (arr._n || 0) + 1; if (arr._n % 600) return;
+  const old = now - 2*3600000, out = []; let lastKept = -Infinity;
+  for (const d of arr){ if (d.ts >= old || d.ts - lastKept >= 30000){ out.push(d); lastKept = d.ts; } }
+  if (out.length < arr.length){ const n = arr._n; arr.length = 0; arr.push(...out); arr._n = n; }
+}
 
 /* ---------------- Befehle ---------------- */
 let cmdCounter = 0;
@@ -913,7 +921,8 @@ function drawChart(cfg){
   const ends = [];
   for (const s of series){
     let d = "", pen = false, last = null;
-    for (const p of data){ const v = p[s.key]; if (v==null){ pen=false; continue; } d += `${pen?"L":"M"}${X(p.ts).toFixed(1)} ${Y(v).toFixed(1)}`; pen = true; last = p; }
+    const gapMs = Math.max(10*60000, spanMin*60000/1500*3);   // Lücke (z. B. ESP offline) nicht überbrücken
+    for (const p of data){ const v = p[s.key]; if (v==null){ pen=false; continue; } if (last && p.ts - last.ts > gapMs) pen = false; d += `${pen?"L":"M"}${X(p.ts).toFixed(1)} ${Y(v).toFixed(1)}`; pen = true; last = p; }
     if (d && series.length === 1){
       const pts = data.filter(p => p[s.key] != null);
       if (pts.length > 1){
@@ -1160,12 +1169,12 @@ async function exportCsvAll(q){
 }
 async function loadHistory(){
   try {
-    let h = await apiGet("/api/history?hours=24");
+    let h = await apiGet("/api/history?hours=168");
     if (S.demo) return;
-    // ESP länger als 24 h offline: dann die letzten 24 h vor dem letzten Messwert zeigen statt einer leeren Seite
+    // ESP länger als eine Woche offline: dann die Woche vor dem letzten Messwert zeigen statt einer leeren Seite
     if (!h.climate.length && !h.energy.length){
       const last = await sbFetch("climate?select=ts&order=ts.desc&limit=1");
-      if (last.length){ const t = Number(last[0].ts); h = await apiGet(`/api/history?from=${t - 86400000}&to=${t + 60000}`); }
+      if (last.length){ const t = Number(last[0].ts); h = await apiGet(`/api/history?from=${t - 7*86400000}&to=${t + 60000}`); }
     }
     S.api = true;
     const firstC = S.climate.length ? S.climate[0].ts : Infinity, firstE = S.energy.length ? S.energy[0].ts : Infinity;
