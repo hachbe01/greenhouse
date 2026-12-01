@@ -37,8 +37,8 @@ const uint16_t MQTT_PORT = 8883;                 // MQTT über TLS
 const char* MQTT_USER   = "esp32";
 const char* MQTT_PASS   = "HIER_PASSWORT_EINTRAGEN";
 const char* PREFIX      = "gh/01";
-const char* WIFI_SSID = "Bea";
-const char* WIFI_PASS = "HIER_PASSWORT_EINTRAGEN";
+const char* WIFI_SSID = "HIER_WLAN_NAME";
+const char* WIFI_PASS = "HIER_WLAN_PASSWORT";
 
 // Online-Datenbank Supabase (Project URL + publishable key, beide dürfen im Code stehen)
 const char* SB_URL = "https://vpatfgmohsyfpiqhbwkr.supabase.co";
@@ -49,7 +49,7 @@ const uint32_t DB_FLUSH_MS  = 60000;  // jede Minute gesammelt hochladen
 // WLAN: nichts eintragen. Einrichtung übers Handy (WLAN "Greenhouse-Setup").
 const char* SETUP_AP_NAME = "Greenhouse-Setup";
 
-const bool HAS_INA5 = false;         // kein eigener INA für die Steuerung (alle INAs sind belegt)
+const bool HAS_INA5 = false;         // kein eigener INA für die Steuerung (0x46 ist der Lüfter)
 const float SHUNT_OHM = 0.1;         // Shunt der INA226-Module
 const float INA_MAX_A = 0.8;         // Messbereich je Modul
 
@@ -78,8 +78,26 @@ const uint32_t FAN_PWM_HZ = 25000, LED_PWM_HZ = 1000;
 const uint8_t PWM_BITS = 8;
 
 // Sensoren
-Adafruit_Si7021 sht;
-INA226 inaPv(0x41), inaFan(0x43), inaPump(0x42), inaLed(0x45), inaCtrl(0x4F);   // PV 0x41, Pumpe 0x42, Lüfter 0x43, LEDs 0x45; inaCtrl ungenutzt
+Adafruit_Si7021 sht(&Wire1);   // Si7021 allein an Bus 2 (IO18/IO19)
+// ---------- Zweiter I2C-Bus für den INA mit fester Adresse 0x40 ----------
+// Version "Si7021 an Bus 2": Der Si7021 (fest 0x40) hängt allein an Bus 2:
+//   Si7021 SDA -> IO18, SCL -> IO19, VCC -> 3V3, GND -> GND
+// Alle INAs hängen an Bus 1 (IO21/IO22), der LED-INA dort mit Adresse 0x40.
+// Hier eintragen, für welchen Verbraucher der 0x40-INA ist: PV, PUMPE, LUEFTER oder LEDS
+#define BUS2_PV 1
+#define BUS2_PUMPE 2
+#define BUS2_LUEFTER 3
+#define BUS2_LEDS 4
+#define INA_AUF_BUS2 BUS2_LEDS
+const int BUS2_SDA = 18, BUS2_SCL = 19;
+#define Bus2 Wire1   // eingebauter zweiter I2C-Bus des ESP32
+#define INA_ADR(wer, normal) (INA_AUF_BUS2 == (wer) ? 0x40 : (normal))
+#define INA_BUS(wer)         (&Wire)   // alle INAs an Bus 1 (IO21/IO22)
+INA226 inaPv  (INA_ADR(BUS2_PV, 0x41),      INA_BUS(BUS2_PV));
+INA226 inaPump(INA_ADR(BUS2_PUMPE, 0x42),   INA_BUS(BUS2_PUMPE));
+INA226 inaFan (INA_ADR(BUS2_LUEFTER, 0x43), INA_BUS(BUS2_LUEFTER));
+INA226 inaLed (INA_ADR(BUS2_LEDS, 0x45),    INA_BUS(BUS2_LEDS));
+INA226 inaCtrl(0x4F);   // ungenutzt
 bool okSht = false, okPv = false, okFan = false, okPump = false, okLed = false, okCtrl = false;
 
 WiFiClientSecure net;   // TLS zum Cloud-Broker
@@ -421,11 +439,12 @@ void setup() {
   analogSetPinAttenuation(PIN_SOIL, ADC_11db);
   analogSetPinAttenuation(PIN_PV, ADC_11db);
   Wire.begin(PIN_SDA, PIN_SCL);
+  Bus2.begin(BUS2_SDA, BUS2_SCL);   // zweiter I2C-Bus für den 0x40-INA
   okSht = sht.begin();
   auto initIna = [](INA226& ina) { if (!ina.begin()) return false; ina.setMaxCurrentShunt(INA_MAX_A, SHUNT_OHM); return true; };
   okPv = initIna(inaPv); okFan = initIna(inaFan); okPump = initIna(inaPump); okLed = initIna(inaLed);
   okCtrl = HAS_INA5 && initIna(inaCtrl);
-  Serial.printf("Sensoren: Si7021=%d INA1=%d INA2=%d INA3=%d INA4=%d INA5=%d\n", okSht, okPv, okFan, okPump, okLed, okCtrl);
+  Serial.printf("Sensoren: Si7021=%d  INA PV=%d  Lüfter=%d  Pumpe=%d  LEDs=%d  (Si7021 an IO18/IO19, alle INAs an IO21/IO22)\n", okSht, okPv, okFan, okPump, okLed);
 
   // WLAN: gespeichertes WLAN nutzen, sonst Einrichtungs-WLAN "Greenhouse-Setup" öffnen (3 min)
   pinMode(0, INPUT_PULLUP);                       // BOOT-Taste
