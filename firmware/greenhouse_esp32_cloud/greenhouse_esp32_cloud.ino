@@ -80,7 +80,7 @@ const uint8_t PWM_BITS = 8;
 // Sensoren
 Adafruit_Si7021 sht(&Wire1);   // Si7021 allein an Bus 2 (IO18/IO19)
 // ---------- Zwei I2C-Busse ----------
-// Bus 1 (IO21/IO22, 4,7-kOhm-Pull-ups nach 3V3): alle INA226
+// Bus 1 (IO21/IO22, 10-kOhm-Pull-ups nach 3V3): alle INA226
 //   0x40 LEDs · 0x41 Solarpanel · 0x42 Pumpe · 0x43 Lüfter
 // Bus 2 (IO18/IO19): nur der Si7021 (feste Adresse 0x40)
 const int BUS2_SDA = 18, BUS2_SCL = 19;
