@@ -49,7 +49,7 @@ const uint32_t DB_FLUSH_MS  = 60000;  // jede Minute gesammelt hochladen
 // WLAN: nichts eintragen. Einrichtung übers Handy (WLAN "Greenhouse-Setup").
 const char* SETUP_AP_NAME = "Greenhouse-Setup";
 
-const bool HAS_INA5 = false;         // kein eigener INA für die Steuerung (0x46 ist der Lüfter)
+const bool HAS_INA5 = false;         // kein eigener INA für die Steuerung
 const float SHUNT_OHM = 0.1;         // Shunt der INA226-Module
 const float INA_MAX_A = 0.8;         // Messbereich je Modul
 
@@ -79,25 +79,14 @@ const uint8_t PWM_BITS = 8;
 
 // Sensoren
 Adafruit_Si7021 sht(&Wire1);   // Si7021 allein an Bus 2 (IO18/IO19)
-// ---------- Zweiter I2C-Bus für den INA mit fester Adresse 0x40 ----------
-// Version "Si7021 an Bus 2": Der Si7021 (fest 0x40) hängt allein an Bus 2:
-//   Si7021 SDA -> IO18, SCL -> IO19, VCC -> 3V3, GND -> GND
-// Alle INAs hängen an Bus 1 (IO21/IO22), der LED-INA dort mit Adresse 0x40.
-// Hier eintragen, für welchen Verbraucher der 0x40-INA ist: PV, PUMPE, LUEFTER oder LEDS
-#define BUS2_PV 1
-#define BUS2_PUMPE 2
-#define BUS2_LUEFTER 3
-#define BUS2_LEDS 4
-#define INA_AUF_BUS2 BUS2_LEDS
+// ---------- Zwei I2C-Busse ----------
+// Bus 1 (IO21/IO22, 4,7-kOhm-Pull-ups nach 3V3): alle INA226
+//   0x40 LEDs · 0x41 Solarpanel · 0x42 Pumpe · 0x43 Lüfter
+// Bus 2 (IO18/IO19): nur der Si7021 (feste Adresse 0x40)
 const int BUS2_SDA = 18, BUS2_SCL = 19;
 #define Bus2 Wire1   // eingebauter zweiter I2C-Bus des ESP32
-#define INA_ADR(wer, normal) (INA_AUF_BUS2 == (wer) ? 0x40 : (normal))
-#define INA_BUS(wer)         (&Wire)   // alle INAs an Bus 1 (IO21/IO22)
-INA226 inaPv  (INA_ADR(BUS2_PV, 0x41),      INA_BUS(BUS2_PV));
-INA226 inaPump(INA_ADR(BUS2_PUMPE, 0x42),   INA_BUS(BUS2_PUMPE));
-INA226 inaFan (INA_ADR(BUS2_LUEFTER, 0x43), INA_BUS(BUS2_LUEFTER));
-INA226 inaLed (INA_ADR(BUS2_LEDS, 0x45),    INA_BUS(BUS2_LEDS));
-INA226 inaCtrl(0x4F);   // ungenutzt
+INA226 inaPv(0x41, &Wire), inaPump(0x42, &Wire), inaFan(0x43, &Wire), inaLed(0x40, &Wire);
+INA226 inaCtrl(0x4F);   // ungenutzt (kein fünfter INA)
 bool okSht = false, okPv = false, okFan = false, okPump = false, okLed = false, okCtrl = false;
 
 WiFiClientSecure net;   // TLS zum Cloud-Broker
@@ -439,7 +428,7 @@ void setup() {
   analogSetPinAttenuation(PIN_SOIL, ADC_11db);
   analogSetPinAttenuation(PIN_PV, ADC_11db);
   Wire.begin(PIN_SDA, PIN_SCL);
-  Bus2.begin(BUS2_SDA, BUS2_SCL);   // zweiter I2C-Bus für den 0x40-INA
+  Bus2.begin(BUS2_SDA, BUS2_SCL);   // Bus 2 nur für den Si7021
   okSht = sht.begin();
   auto initIna = [](INA226& ina) { if (!ina.begin()) return false; ina.setMaxCurrentShunt(INA_MAX_A, SHUNT_OHM); return true; };
   okPv = initIna(inaPv); okFan = initIna(inaFan); okPump = initIna(inaPump); okLed = initIna(inaLed);
