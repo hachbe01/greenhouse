@@ -54,8 +54,8 @@ const float SHUNT_OHM = 0.1;         // Shunt der INA226-Module
 const float INA_MAX_A = 0.8;         // Messbereich je Modul
 
 // Bodenfeuchte kalibrieren: Rohwert an der Luft (trocken) und im Wasserglas (nass)
-const int SOIL_RAW_DRY = 0;
-const int SOIL_RAW_WET = 2800;
+const int SOIL_RAW_DRY = 0;      // kalibriert 01.12.: Sensor an der Luft
+const int SOIL_RAW_WET = 2230;   // kalibriert 01.12.: Sensor im Wasser
 // Füllstand: CQRobot Mehrpunkt-Sensor (CQRSENYW003), Ausgang = Frequenz (Open Collector)
 //   20 Hz = kein Wasser, 50 / 100 / 200 / 400 Hz = Messpunkt 1 / 2 / 3 / 4 erreicht
 const int TANK_MIN_LEVEL = 1;        // ab dieser Stufe gilt der Tank als "Wasser vorhanden"
