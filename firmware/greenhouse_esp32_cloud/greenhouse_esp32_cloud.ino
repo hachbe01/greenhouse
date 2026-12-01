@@ -49,7 +49,7 @@ const uint32_t DB_FLUSH_MS  = 60000;  // jede Minute gesammelt hochladen
 // WLAN: nichts eintragen. Einrichtung übers Handy (WLAN "Greenhouse-Setup").
 const char* SETUP_AP_NAME = "Greenhouse-Setup";
 
-const bool HAS_INA5 = false;         // kein eigener INA für die Steuerung (0x46 ist der Lüfter)
+const bool HAS_INA5 = false;         // kein eigener INA für die Steuerung (alle INAs sind belegt)
 const float SHUNT_OHM = 0.1;         // Shunt der INA226-Module
 const float INA_MAX_A = 0.8;         // Messbereich je Modul
 
@@ -79,7 +79,7 @@ const uint8_t PWM_BITS = 8;
 
 // Sensoren
 Adafruit_Si7021 sht;
-INA226 inaPv(0x41), inaFan(0x43), inaPump(0x42), inaLed(0x44), inaCtrl(0x45);   // Lüfter 0x43, Pumpe 0x42 (A0 an SDA), LED 0x44 (A1 an VCC); 0x45 frei, ungenutzt
+INA226 inaPv(0x41), inaFan(0x43), inaPump(0x42), inaLed(0x45), inaCtrl(0x4F);   // PV 0x41, Pumpe 0x42, Lüfter 0x43, LEDs 0x45; inaCtrl ungenutzt
 bool okSht = false, okPv = false, okFan = false, okPump = false, okLed = false, okCtrl = false;
 
 WiFiClientSecure net;   // TLS zum Cloud-Broker
