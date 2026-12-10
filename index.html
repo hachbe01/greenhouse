@@ -1514,10 +1514,10 @@ const COMPONENTS = [
    pins:"grün an GPIO 27 · rot an 3V3 · schwarz an GND · Signal: 20 Hz leer, 50–400 Hz Stufe 1–4", live:() => { const c = S.last.climate; return c && c.tank != null ? (c.tank_level >= 0 ? `Stufe ${c.tank_level}/4` : (c.tank ? "Wasser vorhanden" : "Tank leer")) : null; }, ok:() => S.last.climate && S.last.climate.tank},
   {id:"pv", name:"Mini-Solarpanel", sub:"5 V · 0,5 W · Lichtsensor", img:IMG.pv, cad:true,
    role:"Dient als Lichtsensor: mehr Licht, mehr Strom. Danach werden die LEDs geschaltet.",
-   pins:"Strom über INA226 (0x46) · VIN− direkt an GND", live:() => { const e = S.last.energy; return e && e.irr_ma != null ? `${fmt(wm2(e.irr_ma),0)} W/m² · ${fmt(e.irr_ma, e.irr_ma < 10 ? 2 : 0)} mA` : null; }},
+   pins:"Strom über INA226 (0x41) · VIN− direkt an GND", live:() => { const e = S.last.energy; return e && e.irr_ma != null ? `${fmt(wm2(e.irr_ma),0)} W/m² · ${fmt(e.irr_ma, e.irr_ma < 10 ? 2 : 0)} mA` : null; }},
   {id:"ina", name:"INA226", sub:"Strom- und Leistungsmesser", count:4, img:svgUri(SVG_INA),
    role:"Misst Strom, Spannung und Leistung (Shunt 0,1 Ω).",
-   pins:"Bus 1 (SDA 21 · SCL 22, 10-kΩ-Pull-ups): 0x41 ESP32 · 0x42 Pumpe · 0x43 Lüfter · 0x44 LEDs · 0x46 Solarpanel", live:() => { const e = S.last.energy; if (!e) return null; const v = ["fan_w","pump_w","led_w","ctrl_w"].map(k => e[k]).filter(x => x != null); return v.length ? `gesamt ${fmt(v.reduce((a,b)=>a+b,0),2)} W` : null; }},
+   pins:"Bus 1 (SDA 21 · SCL 22, 10-kΩ-Pull-ups): 0x41 Solarpanel · 0x42 Pumpe · 0x43 Lüfter · 0x44 LEDs · 0x46 ESP32", live:() => { const e = S.last.energy; if (!e) return null; const v = ["fan_w","pump_w","led_w","ctrl_w"].map(k => e[k]).filter(x => x != null); return v.length ? `gesamt ${fmt(v.reduce((a,b)=>a+b,0),2)} W` : null; }},
   {id:"mosfet", name:"IRLZ44N", sub:"MOSFET-Schalter", count:3, img:svgUri(SVG_MOSFET),
    role:"Je ein IRLZ44N schaltet Lüfter, Pumpe und LEDs. Gate über 220 Ω am GPIO, 10 kΩ nach GND. SB120-Dioden an Lüfter und Pumpe gegen Spannungsspitzen beim Abschalten.",
    pins:"GPIO 25 Lüfter · GPIO 26 Pumpe · GPIO 32 LEDs", live:() => { const a = S.acts; if (!a.fan || a.fan.on == null) return null; return `Lüfter ${a.fan.on?"an":"aus"} · Pumpe ${a.pump.on?"an":"aus"} · LEDs ${a.led.on?"an":"aus"}`; }},
@@ -1599,7 +1599,7 @@ function renderPowerTiles(){
   const tile = (name, color, v, sub, cls="") => `<div class="card pwtile ${cls}"><div class="t">${color ? `<i style="background:${color}"></i>` : ""}${name}</div><div class="v">${fmt(v,2)}${v != null ? "<small>W</small>" : ""}</div><div class="s">${sub}</div></div>`;
   const vals = keys.map(s => e[s.key]).filter(x => x != null);
   const total = vals.length ? vals.reduce((a,b)=>a+b,0) : null;
-  const ina = {fan_w:"INA 0x43", pump_w:"INA 0x42", led_w:"INA 0x44", ctrl_w:"INA 0x41"};
+  const ina = {fan_w:"INA 0x43", pump_w:"INA 0x42", led_w:"INA 0x44", ctrl_w:"INA 0x46"};
   $("pwTiles").innerHTML = tile("Gesamt", null, total, "jetzt", "total") +
     keys.map(s => { const a = avg(s.key); return tile(s.name, s.color, e[s.key] ?? null, `Ø ${a == null ? "–" : fmt(a,2) + " W"}`); }).join("");
 }
