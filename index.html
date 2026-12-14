@@ -570,8 +570,7 @@ const ACTS = [
 const POWER_SERIES = [
   {key:"fan_w", name:"Lüfter", color:"var(--s1)"},
   {key:"pump_w", name:"Pumpe", color:"var(--s2)"},
-  {key:"led_w", name:"LEDs", color:"var(--s3)"},
-  {key:"ctrl_w", name:"ESP32", color:"var(--s4)"},
+  {key:"led_w", name:"LEDs", color:"var(--s3)"}
 ];
 
 const S = window.__twin_state = {
@@ -675,7 +674,6 @@ function handle(sub, m){
     S.climate.push(m); S.last.climate = m; trim(S.climate);
   } else if (sub === "telemetry/energy" && m && typeof m === "object"){
     m.ts = m.ts || Date.now(); trackSeq("energy", m.seq);
-    if (m.ctrl_w != null) S.hasCtrl = true;
     const L = S.acts.led || {};
     if (m._lp === undefined){ m._lp = L.on ? (L.pwm||0) : 0; m._la = L.mode !== "manual"; m._lw = inLedWindow(m.ts); }
     if (S.lastEnergyTs != null){
@@ -823,7 +821,7 @@ function spark(id, arr, key, mins=60){
 function renderSparks(){
   spark("sp-c-temp", S.climate, "temp"); spark("sp-c-hum", S.climate, "hum"); spark("sp-c-soil", S.climate, "soil");
   spark("sp-c-irr", S.energy, "irr_ma");
-  const pw = S.energy.map(d => { const v = ["fan_w","pump_w","led_w","ctrl_w"].map(k => d[k]).filter(x => x != null); return {ts:d.ts, p: v.length ? v.reduce((a,b)=>a+b,0) : null}; });
+  const pw = S.energy.map(d => { const v = ["fan_w","pump_w","led_w"].map(k => d[k]).filter(x => x != null); return {ts:d.ts, p: v.length ? v.reduce((a,b)=>a+b,0) : null}; });
   spark("sp-c-pow", pw, "p");
 }
 function renderComm(){
@@ -1144,7 +1142,7 @@ async function apiGet(path){
       const ev = evs.filter(e => e.ts >= a && e.ts < b);
       const pumps = onIntervals(ev, "pump", until), fans = onIntervals(ev, "fan", until);
       const wh = {fan_w:r.fan||0, pump_w:r.pump||0, led_w:r.led||0, ctrl_w:r.ctrl||0};
-      return {date:r.date, hours:+(r.hours||0).toFixed(2), wh, wh_total:wh.fan_w+wh.pump_w+wh.led_w+wh.ctrl_w,
+      return {date:r.date, hours:+(r.hours||0).toFixed(2), wh, wh_total:wh.fan_w+wh.pump_w+wh.led_w,
         led_auto_wh:wh.led_w, led_ref_wh:null, led_saved_wh:null, led_saved_pct:null,
         pump_count:pumps.length, pump_s:Math.round(pumps.reduce((s,[x,y]) => s + y - x, 0) / 1000),
         fan_h:fans.reduce((s,[x,y]) => s + y - x, 0) / 3600000,
@@ -1278,7 +1276,7 @@ function localToday(){
   const d0 = new Date(); d0.setHours(0,0,0,0);
   const en = S.energy.filter(d => d.ts >= d0.getTime()), cl = S.climate.filter(d => d.ts >= d0.getTime());
   if (!en.length && !cl.length) return [];
-  const {wh, h} = integrateWh(en, ["fan_w","pump_w","led_w","ctrl_w"]);
+  const {wh, h} = integrateWh(en, ["fan_w","pump_w","led_w"]);
   const vals = en.filter(d => d._lp >= 30 && d.led_w > 0.05).map(d => d.led_w*100/d._lp).sort((a,b)=>a-b);
   const pFull = vals.length >= 5 ? vals[Math.floor(vals.length/2)] : null; S.ledFullW = pFull;
   const lr = en.filter(d => d._lw && d._la);
