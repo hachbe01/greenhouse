@@ -417,6 +417,8 @@ body{font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg)}
       <form class="cfg" id="cfgForm">
         <label for="c_temp_on">Lüfter an ab (°C)</label><input id="c_temp_on" type="number" step="0.5">
         <label for="c_temp_off">Lüfter aus unter (°C)</label><input id="c_temp_off" type="number" step="0.5">
+        <label for="c_hum_on">Lüfter an ab Luftfeuchte (%)</label><input id="c_hum_on" type="number" step="1" min="50" max="100">
+        <label for="c_hum_off">Lüfter aus unter Luftfeuchte (%)</label><input id="c_hum_off" type="number" step="1" min="40" max="99">
         <label for="c_soil_min">Gießen unter (%)</label><input id="c_soil_min" type="number" step="1">
         <label for="c_pump_s">Pumpdauer (s)</label><input id="c_pump_s" type="number" step="1" min="1">
         <label for="c_pump_pause_min">Pause nach dem Gießen (min)</label><input id="c_pump_pause_min" type="number" step="1" min="1">
@@ -551,13 +553,13 @@ window.__IMG = {"gewaechshaus":"data:image/webp;base64,UklGRjSJAABXRUJQVlA4WAoAA
    <p>/telemetry/energy   {ts, seq, irr_ma, fan_w, pump_w, led_w, ctrl_w?}
    <p>/state/actuators    {ts, ack?, fan:{on,pwm,mode,until,reason}, pump:{...}, led:{...}}
    <p>/cmd/fan|pump|led   {id, ts, mode:"manual"|"auto", on?, pwm?, duration_s?}
-   <p>/config             {temp_on, temp_off, soil_min, pump_s, pump_pause_min,
+   <p>/config             {temp_on, temp_off, hum_on, hum_off, soil_min, pump_s, pump_pause_min,
                            led_start, led_end, irr_full_ma, manual_timeout_min}  (retain)
    <p>/alarm              {ts, level:"warning"|"critical", code, msg}
    <p>/status             "online" | "offline"   (retain, Last Will)
    ============================================================ */
 
-const DEFAULT_CFG = {temp_on:28, temp_off:25, soil_min:35, pump_s:5, pump_pause_min:10,
+const DEFAULT_CFG = {temp_on:28, temp_off:25, hum_on:90, hum_off:80, soil_min:35, pump_s:5, pump_pause_min:10,
   led_start:"06:00", led_end:"20:00", irr_full_ma:100, manual_timeout_min:15,
   soil_dry:3000, soil_wet:1300};
 
@@ -966,6 +968,7 @@ $("cfgForm").addEventListener("submit", e => {
   const next = {};
   for (const k of CFG_KEYS){ const el = $("c_"+k); next[k] = el.type === "time" ? el.value : Number(el.value); }
   if (next.temp_off >= next.temp_on){ $("cfgMsg").textContent = "„Lüfter aus“ muss kleiner sein als „Lüfter an“."; return; }
+  if (next.hum_off >= next.hum_on){ $("cfgMsg").textContent = "„Lüfter aus unter Luftfeuchte“ muss kleiner sein als „Lüfter an ab Luftfeuchte“."; return; }
   if (next.soil_dry === next.soil_wet){ $("cfgMsg").textContent = "Rohwert „trocken“ und „nass“ müssen sich unterscheiden."; return; }
   const ok = publish("config", next, true);
   $("cfgMsg").textContent = ok ? "Gespeichert" : "Nicht gespeichert – keine Verbindung";
