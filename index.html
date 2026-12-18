@@ -1754,8 +1754,7 @@ function buildRealParts() {
   const pcbBlue = std(0x1f4fa8, 0.5), gold = std(0xd4af37, 0.3, 0.9);
   const sb = new THREE.Mesh(new THREE.BoxGeometry(18, 1.6, 18), pcbBlue); si.add(sb);
   const chip = new THREE.Mesh(new THREE.BoxGeometry(4, 1.4, 4), std(0xf2f2f2, 0.4)); chip.position.set(0, -1.4, 0); si.add(chip);
-  si.position.set(165, 192, 0); model.add(si);   // hängt rechts in der Haube am Kabel
-  const siCable = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 34, 8), std(0x1b1b1b, 0.6)); siCable.position.set(165, 210, 0); model.add(siCable);
+  si.position.set(125, 225, 0); model.add(si);   // flach unter dem Dach der Haube, rechts
 
   // Grove Bodenfeuchtesensor: Platine mit zwei Gabelzinken in der Erde
   const soil = new THREE.Group(); soil.name = "Bodenfeuchtesensor";
@@ -1772,7 +1771,7 @@ function buildRealParts() {
   rod.position.y = 60; lvl.add(rod);
   const capL = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 10, 24), std(0x2a2a2a, 0.5)); capL.position.y = 112; lvl.add(capL);
   for (const y of [22, 42, 62, 82]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 3, 20), std(0x3a3a3a, 0.5)); r.position.y = y; lvl.add(r); }
-  lvl.scale.y = 0.85; lvl.position.set(300, 4, 25); model.add(lvl);   // im Wassertank unten in der Box
+  lvl.scale.y = 0.85; lvl.position.set(290, 4, 30); model.add(lvl);   // im Wassertank unten in der Box
 
   // LED-Streifen: ein umlaufender Ring am Deckelrand (wie im echten Gewächshaus)
   ledGroup = new THREE.Group(); ledGroup.name = "LED_Streifen";
@@ -1801,18 +1800,19 @@ function buildRealParts() {
   const BX0 = 212, BX1 = 327, BZ = 82, LOW = 125, BH = 195;   // ca. 11,5 × 16,5 × 19,5 cm (lang quer zum Gewächshaus)
   const CX = (BX0 + BX1) / 2, printMat = std(0x18191b, 0.8);
   const box = new THREE.Group(); box.name = "Wassertank_Box";
-  const lower = new THREE.Mesh(new THREE.BoxGeometry(BX1 - BX0, LOW, 2 * BZ), printMat); lower.position.set(CX, LOW / 2, 0); box.add(lower);
+  const tankMat = new THREE.MeshPhysicalMaterial({ color: 0x17191b, transparent: true, opacity: 0.42, roughness: 0.5, depthWrite: false, side: THREE.DoubleSide });
+  const lower = new THREE.Mesh(new THREE.BoxGeometry(BX1 - BX0, LOW, 2 * BZ), tankMat); lower.position.set(CX, LOW / 2, 0); lower.renderOrder = 3; box.add(lower);
   const top = new THREE.Mesh(new THREE.BoxGeometry(BX1 - BX0 + 6, BH - LOW, 2 * BZ + 6), std(0x1d1e20, 0.75));
   top.name = "ESP32_Steuerung"; top.position.set(CX, LOW + (BH - LOW) / 2, 0);
   const lid = new THREE.Mesh(new THREE.BoxGeometry(BX1 - BX0 + 10, 4, 2 * BZ + 14), std(0x121314, 0.6));
   lid.position.set(CX, BH + 2, 0); box.add(lid);
-  box.traverse(o => o.isMesh && (o.castShadow = o.receiveShadow = true)); top.castShadow = true;
+  box.traverse(o => o.isMesh && o !== lower && (o.castShadow = o.receiveShadow = true)); top.castShadow = true;
   for (const m of [lower, top, lid]) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0x3c4045 }));
     e.position.copy(m.position); model.add(e); }   // Kanten, damit man die zwei gedruckten Teile erkennt
   model.add(box); model.add(top);
 
   // Wassertank unten in der Box, Wasserstand kommt vom Füllstandssensor
-  const TX0 = 216, TX1 = 323, TZ0 = -78, TZ1 = 78, TH = 112;   // innen, von außen nicht sichtbar
+  const TX0 = 216, TX1 = 323, TZ0 = -78, TZ1 = 78, TH = 112;   // Tank im unteren, durchsichtig dargestellten Teil
   const tank = new THREE.Mesh(new THREE.BoxGeometry(TX1 - TX0, TH, TZ1 - TZ0),
     new THREE.MeshPhysicalMaterial({ color: 0xe6f6fb, transparent: true, opacity: 0.22, roughness: 0.05, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide }));
   tank.name = "Wassertank"; tank.position.set((TX0 + TX1) / 2, 4 + TH / 2, (TZ0 + TZ1) / 2); tank.renderOrder = 2; model.add(tank);
@@ -1862,7 +1862,7 @@ function buildRealParts() {
   const fanRoute = (dz) => [V(209, 165, -8 + dz), V(203, 166, -10 + dz), V(199, 150, -20 + dz), V(196, 112, -50 + dz), V(160, 104, -72 + dz),
     V(0, 104, -73 + dz), V(-150, 106, -72 + dz), V(-176, 112, -45 + dz), V(-178, 118, -22 + dz)];
   wire(fanRoute(0), 0xe2c21b, "Luefter_Kabel_gelb"); wire(fanRoute(3.4), 0x121212, "Luefter_Kabel_schwarz");
-  wire([V(209, 178, 22), V(203, 180, 22), V(199, 196, 15), V(192, 216, 6), V(178, 225, 1), V(165, 226, 0)], 0x6a3fa0, "Si7021_Kabel");
+  wire([V(209, 178, 22), V(203, 182, 20), V(199, 200, 12), V(188, 219, 6), V(165, 226, 2), V(134, 227, 0)], 0x6a3fa0, "Si7021_Kabel", 1.3);
   wire([V(209, 155, 30), V(203, 155, 32), V(199, 120, 45), V(186, 90, 62), V(150, 79, 68), V(0, 79, 70), V(-140, 80, 64), V(-160, 92, 48), V(-165, 104, 42)],
     0x3c8f3a, "Bodenfeuchtesensor_Kabel");
 
