@@ -1850,19 +1850,30 @@ function buildRealParts() {
   for (const cv of [outPath, inPath]) { const t = new THREE.Mesh(new THREE.TubeGeometry(cv, 160, 3, 10, false), tubeMat); t.renderOrder = 2; hose.add(t); }
   model.add(hose); parts["Silikonschlauch"] = hose;
 
-  // Salatpflanzen (Dehner, bunter Mix): junge Rosetten in Grün- und Rottönen
-  const salatTypen = [[0x2f6b18, 0x4f8f24], [0x4a0c20, 0x6b1530], [0x3a7a1c, 0x5c9a2a], [0x5e1228, 0x3f6e1a], [0x4f8a1e, 0x76a832]];
-  const leafGeo = new THREE.SphereGeometry(1, 14, 10);
+  // Salatpflanzen: Dehner Pflücksalat „Fitness Mix“ – Lollo bionda, Lollo rosso, roter Eichblatt, glatter Dunkelgrüner, grün mit roten Spitzen
+  // [Grundfarbe, Spitzenfarbe, Anteil rote Spitze, Krause]
+  const salatTypen = [[0x8fbf34, 0xb5d84f, 0.0, 1.0], [0x5f8f28, 0x5e1029, 0.55, 1.0], [0x4a1022, 0x6e1a35, 0.0, 0.55],
+                      [0x2c5a1c, 0x3c7424, 0.0, 0.0], [0x88b938, 0x7a1d33, 0.25, 0.8]];
+  const leafGeos = salatTypen.map(([c1, c2, tip, frill]) => {
+    const g = new THREE.SphereGeometry(1, 28, 16), pos = g.attributes.position, col = [], A = new THREE.Color(c1), B = new THREE.Color(c2), t = new THREE.Color();
+    for (let v = 0; v < pos.count; v++) {
+      const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v), rim = 1 - Math.min(1, Math.abs(y) * 1.6), ang = Math.atan2(z, x);
+      pos.setY(v, y + frill * 0.9 * rim * Math.sin(ang * 11) * (0.4 + 0.6 * Math.max(0, x)));   // gekräuselter Rand
+      const k = tip > 0 ? Math.max(0, Math.min(1, (x - (1 - 2 * tip)) / (2 * tip))) : (x + 1) / 2;
+      t.copy(A).lerp(B, k); col.push(t.r, t.g, t.b);
+    }
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
+  });
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const spots = [[-125, 35], [-70, -40], [-20, 40], [30, -35], [80, 38], [125, -30], [-115, -45], [-60, 45], [10, 5], [60, -5], [110, 40]];
   spots.forEach(([x, z], i) => {
     const pl = new THREE.Group(); pl.name = "Setzling_Salat_" + (i + 1);
-    const [c1, c2] = salatTypen[i % salatTypen.length], size = 1.05 + rnd() * 0.5, n = 7 + Math.floor(rnd() * 4);
+    const typ = i % salatTypen.length, size = 1.05 + rnd() * 0.5, n = 8 + Math.floor(rnd() * 4);
     for (let k = 0; k < n; k++) {
-      const a = k * 2.4 + rnd() * 0.4, inner = k / n, len = (20 + 10 * (1 - inner)) * size;
-      const col = new THREE.Color(c1).lerp(new THREE.Color(c2), rnd());
-      const leaf = new THREE.Mesh(leafGeo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.75, metalness: 0, envMapIntensity: 0.35, side: THREE.DoubleSide }));
-      leaf.scale.set(len * 0.5, 2.2, len * 0.32);
+      const a = k * 2.4 + rnd() * 0.4, inner = k / n, len = (20 + 10 * (1 - inner)) * size, br = 0.85 + rnd() * 0.3;
+      const leaf = new THREE.Mesh(leafGeos[typ], new THREE.MeshStandardMaterial({ color: new THREE.Color(br, br, br), vertexColors: true,
+        roughness: 0.75, metalness: 0, envMapIntensity: 0.35, side: THREE.DoubleSide }));
+      leaf.scale.set(len * 0.5, 2.2, len * (typ === 3 ? 0.36 : 0.32));
       const piv = new THREE.Group(); piv.rotation.y = a; piv.add(leaf);
       leaf.position.set(len * 0.36, len * 0.34, 0); leaf.rotation.z = 0.75 + inner * 0.6;
       pl.add(piv);
