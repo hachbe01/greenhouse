@@ -1785,11 +1785,12 @@ function buildRealParts() {
 
   // CQRobot Füllstandssensor: Stab mit 4 Messpunkten im Wassertank
   const lvl = new THREE.Group(); lvl.name = "Fuellstand_Sensor";
-  const rod = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 104, 24), new THREE.MeshPhysicalMaterial({ color: 0xdfe8ea, transparent: true, opacity: 0.7, roughness: 0.15 }));
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 104, 24), new THREE.MeshStandardMaterial({ color: 0xf2f4f5, roughness: 0.35 }));
+  rod.renderOrder = 4;
   rod.position.y = 60; lvl.add(rod);
   const capL = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 10, 24), std(0x2a2a2a, 0.5)); capL.position.y = 112; lvl.add(capL);
   for (const y of [22, 42, 62, 82]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 3, 20), std(0x3a3a3a, 0.5)); r.position.y = y; lvl.add(r); }
-  lvl.scale.y = 0.72; lvl.position.set(345, 6, -45); model.add(lvl);   // im Wassertank unten in der Box
+  lvl.scale.y = 0.8; lvl.position.set(330, 4, 20); model.add(lvl);   // im Wassertank unten in der Box
 
   // LED-Streifen: ein umlaufender Ring am Deckelrand (wie im echten Gewächshaus)
   ledGroup = new THREE.Group(); ledGroup.name = "LED_Streifen";
@@ -1848,6 +1849,26 @@ function buildRealParts() {
   const inPath = new THREE.CatmullRomCurve3([V(286, 173, 28), V(300, 168, 20), V(330, 150, -40), V(372, 120, -70), V(372, 95, -70), V(365, 82, -60)]);
   for (const cv of [outPath, inPath]) { const t = new THREE.Mesh(new THREE.TubeGeometry(cv, 160, 3, 10, false), tubeMat); t.renderOrder = 2; hose.add(t); }
   model.add(hose); parts["Silikonschlauch"] = hose;
+
+  // Salatpflanzen (Dehner, bunter Mix): junge Rosetten in Grün- und Rottönen
+  const salatTypen = [[0x2f6b18, 0x4f8f24], [0x4a0c20, 0x6b1530], [0x3a7a1c, 0x5c9a2a], [0x5e1228, 0x3f6e1a], [0x4f8a1e, 0x76a832]];
+  const leafGeo = new THREE.SphereGeometry(1, 14, 10);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const spots = [[-125, 35], [-70, -40], [-20, 40], [30, -35], [80, 38], [125, -30], [-115, -45], [-60, 45], [10, 5], [60, -5], [110, 40]];
+  spots.forEach(([x, z], i) => {
+    const pl = new THREE.Group(); pl.name = "Setzling_Salat_" + (i + 1);
+    const [c1, c2] = salatTypen[i % salatTypen.length], size = 1.05 + rnd() * 0.5, n = 7 + Math.floor(rnd() * 4);
+    for (let k = 0; k < n; k++) {
+      const a = k * 2.4 + rnd() * 0.4, inner = k / n, len = (20 + 10 * (1 - inner)) * size;
+      const col = new THREE.Color(c1).lerp(new THREE.Color(c2), rnd());
+      const leaf = new THREE.Mesh(leafGeo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.75, metalness: 0, envMapIntensity: 0.35, side: THREE.DoubleSide }));
+      leaf.scale.set(len * 0.5, 2.2, len * 0.32);
+      const piv = new THREE.Group(); piv.rotation.y = a; piv.add(leaf);
+      leaf.position.set(len * 0.36, len * 0.34, 0); leaf.rotation.z = 0.75 + inner * 0.6;
+      pl.add(piv);
+    }
+    pl.position.set(x, 75, z); pl.traverse(o => o.isMesh && (o.castShadow = true)); model.add(pl);
+  });
 
   // Kleines PV-Modul: flach oben auf die schwarze Box geklebt (hinter der Pumpe) – misst die Einstrahlung
   const pv = new THREE.Group(); pv.name = "PV_Modul";
