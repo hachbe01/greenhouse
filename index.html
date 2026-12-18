@@ -1865,15 +1865,15 @@ function buildRealParts() {
     g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
   });
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const spots = [[-125, 35], [-70, -40], [-20, 40], [30, -35], [80, 38], [125, -30], [-115, -45], [-60, 45], [10, 5], [60, -5], [110, 40]];
+  const spots = [[-130, 30], [-75, -35], [-20, 35], [35, -35], [90, 32], [140, -25], [-125, -45], [-40, -5], [60, 15]];
   spots.forEach(([x, z], i) => {
     const pl = new THREE.Group(); pl.name = "Setzling_Salat_" + (i + 1);
-    const typ = i % salatTypen.length, size = 1.05 + rnd() * 0.5, n = 8 + Math.floor(rnd() * 4);
+    const typ = i % salatTypen.length, size = 1.9 + rnd() * 0.6, n = 11 + Math.floor(rnd() * 4);
     for (let k = 0; k < n; k++) {
       const a = k * 2.4 + rnd() * 0.4, inner = k / n, len = (20 + 10 * (1 - inner)) * size, br = 0.85 + rnd() * 0.3;
       const leaf = new THREE.Mesh(leafGeos[typ], new THREE.MeshStandardMaterial({ color: new THREE.Color(br, br, br), vertexColors: true,
         roughness: 0.75, metalness: 0, envMapIntensity: 0.35, side: THREE.DoubleSide }));
-      leaf.scale.set(len * 0.5, 2.2, len * (typ === 3 ? 0.36 : 0.32));
+      leaf.scale.set(len * 0.5, 3.2, len * (typ === 3 ? 0.36 : 0.32));
       const piv = new THREE.Group(); piv.rotation.y = a; piv.add(leaf);
       leaf.position.set(len * 0.36, len * 0.34, 0); leaf.rotation.z = 0.75 + inner * 0.6;
       pl.add(piv);
