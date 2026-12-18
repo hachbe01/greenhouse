@@ -1755,7 +1755,7 @@ function buildRealParts() {
   pump.add(cylX(3, 18, tubeMat, 168, cy + 7, cz, 16));
   pump.add(cylX(3, 18, tubeMat, 168, cy - 7, cz, 16));
   pump.rotation.y = -Math.PI / 2;   // steht hochkant, Pumpenkopf zeigt nach vorne (Foto 18.12.)
-  pump.position.set(247, 113, -100);   // oben auf der schwarzen Box, auf einem kleinen Halter
+  pump.position.set(234.5, 139, -103);   // oben auf der Deckelplatte der schwarzen Box, auf einem flachen Halter
   model.add(pump);
 
   // Runder Drehverschluss oben mittig im Deckel (Lüftung)
@@ -1774,7 +1774,8 @@ function buildRealParts() {
   const pcbBlue = std(0x1f4fa8, 0.5), gold = std(0xd4af37, 0.3, 0.9);
   const sb = new THREE.Mesh(new THREE.BoxGeometry(18, 1.6, 18), pcbBlue); si.add(sb);
   const chip = new THREE.Mesh(new THREE.BoxGeometry(4, 1.4, 4), std(0xf2f2f2, 0.4)); chip.position.set(0, -1.4, 0); si.add(chip);
-  si.position.set(-70, 222, 0); model.add(si);
+  si.position.set(165, 192, 0); model.add(si);   // hängt rechts in der Haube am Kabel
+  const siCable = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 34, 8), std(0x1b1b1b, 0.6)); siCable.position.set(165, 210, 0); model.add(siCable);
 
   // Grove Bodenfeuchtesensor: Platine mit zwei Gabelzinken in der Erde
   const soil = new THREE.Group(); soil.name = "Bodenfeuchtesensor";
@@ -1816,22 +1817,22 @@ function buildRealParts() {
 
   // ---- Stand 18.12.: an den echten Aufbau angepasst ----
   // Schwarze Box rechts neben dem Gewächshaus: Wassertank + Elektronik, Pumpe steht oben drauf
-  const BX0 = 212, BX1 = 362, BZ = 75, BH = 165;   // 3D-gedruckte Box, ca. 15 × 15 × 16,5 cm
+  // 3D-gedruckte schwarze Box (Foto 18.12.): unten Tank, oben etwas breiterer Elektronikteil, oben drauf eine überstehende Platte
+  const BX0 = 212, BX1 = 337, BZ = 62, LOW = 125, BH = 195;
+  const CX = (BX0 + BX1) / 2, printMat = std(0x18191b, 0.8);
   const box = new THREE.Group(); box.name = "Wassertank_Box";
-  const boxMat = new THREE.MeshPhysicalMaterial({ color: 0x17191b, transparent: true, opacity: 0.45, roughness: 0.55, depthWrite: false, side: THREE.DoubleSide });
-  const LOW = 108;   // unten Tank (durchsichtig dargestellt), oben Elektronik (schwarz)
-  const shell = new THREE.Mesh(new THREE.BoxGeometry(BX1 - BX0, LOW, 2 * BZ), boxMat);
-  shell.position.set((BX0 + BX1) / 2, LOW / 2, 0); shell.renderOrder = 3; box.add(shell);
-  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(shell.geometry), new THREE.LineBasicMaterial({ color: 0x4a4f54 }));
-  edges.position.copy(shell.position); box.add(edges);
-  const lid = new THREE.Mesh(new THREE.BoxGeometry(BX1 - BX0 + 4, 3, 2 * BZ + 4), std(0x101214, 0.6));
-  lid.position.set((BX0 + BX1) / 2, BH + 1.5, 0); lid.castShadow = true; box.add(lid);
-  const top = new THREE.Mesh(new THREE.BoxGeometry(BX1 - BX0, BH - LOW, 2 * BZ), std(0x141618, 0.6));
-  top.name = "ESP32_Steuerung"; top.position.set((BX0 + BX1) / 2, LOW + (BH - LOW) / 2, 0); top.castShadow = true;
+  const lower = new THREE.Mesh(new THREE.BoxGeometry(BX1 - BX0, LOW, 2 * BZ), printMat); lower.position.set(CX, LOW / 2, 0); box.add(lower);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(BX1 - BX0 + 6, BH - LOW, 2 * BZ + 6), std(0x1d1e20, 0.75));
+  top.name = "ESP32_Steuerung"; top.position.set(CX, LOW + (BH - LOW) / 2, 0);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(BX1 - BX0 + 14, 4, 2 * BZ + 16), std(0x121314, 0.6));
+  lid.position.set(CX, BH + 2, 4); box.add(lid);
+  box.traverse(o => o.isMesh && (o.castShadow = o.receiveShadow = true)); top.castShadow = true;
+  for (const m of [lower, top, lid]) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0x3c4045 }));
+    e.position.copy(m.position); model.add(e); }   // Kanten, damit man die zwei gedruckten Teile erkennt
   model.add(box); model.add(top);
 
   // Wassertank unten in der Box, Wasserstand kommt vom Füllstandssensor
-  const TX0 = 218, TX1 = 356, TZ0 = -69, TZ1 = 69, TH = 98;
+  const TX0 = 216, TX1 = 333, TZ0 = -58, TZ1 = 58, TH = 112;   // innen, von außen nicht sichtbar
   const tank = new THREE.Mesh(new THREE.BoxGeometry(TX1 - TX0, TH, TZ1 - TZ0),
     new THREE.MeshPhysicalMaterial({ color: 0xe6f6fb, transparent: true, opacity: 0.22, roughness: 0.05, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide }));
   tank.name = "Wassertank"; tank.position.set((TX0 + TX1) / 2, 4 + TH / 2, (TZ0 + TZ1) / 2); tank.renderOrder = 2; model.add(tank);
@@ -1845,16 +1846,16 @@ function buildRealParts() {
   // Silikonschlauch: Pumpe → über den rechten Rand ins Gewächshaus → in Wellen über die Erde; Saugschlauch aus dem Tank
   const hose = new THREE.Group(); hose.name = "Silikonschlauch";
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const outPath = new THREE.CatmullRomCurve3([V(287, 210, 76), V(287, 228, 70), V(262, 236, 55), V(228, 214, 45), V(206, 150, 45), V(198, 100, 45),
+  const outPath = new THREE.CatmullRomCurve3([V(274, 236, 62), V(258, 242, 70), V(236, 234, 70), V(214, 214, 60), V(204, 170, 50), V(198, 110, 45),
     V(180, 80, 40), V(150, 77, 25), V(100, 77, -15), V(50, 77, 22), V(0, 77, -18), V(-50, 77, 18), V(-95, 77, -6)]);
-  const inPath = new THREE.CatmullRomCurve3([V(287, 196, 76), V(292, 186, 86), V(305, 176, 70), V(318, 170, 40), V(318, 150, 25), V(312, 105, 15)]);
+  const inPath = new THREE.CatmullRomCurve3([V(274, 222, 62), V(256, 214, 72), V(214, 196, 70), V(207, 165, 66), V(207, 128, 62), V(214, 116, 56)]);
   // Kabel aus dem Elektronikteil der Box rüber ins Gewächshaus (Sensoren, Lüfter, LEDs)
-  const cable = new THREE.CatmullRomCurve3([V(212, 150, 20), V(204, 152, 18), V(200, 140, 10), V(199, 112, 5), V(190, 96, 0)]);
+  const cable = new THREE.CatmullRomCurve3([V(209, 170, 20), V(203, 172, 18), V(199, 155, 12), V(197, 115, 6), V(188, 97, 0)]);
   for (const [dz, c] of [[0, 0x2b2b2b], [5, 0x6a3fa0], [-5, 0x3c8f3a]]) {
     const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cable.points.map(p => p.clone().add(V(0, 0, dz)))), 60, 1.6, 8, false), std(c, 0.6));
     m.name = "Kabel"; model.add(m); }
   // kleiner schwarzer Halter unter der Pumpe
-  const holder = new THREE.Mesh(new THREE.BoxGeometry(44, 8, 46), std(0x141618, 0.6)); holder.position.set(287, BH + 7, 40); holder.castShadow = true; model.add(holder);
+  const holder = new THREE.Mesh(new THREE.BoxGeometry(44, 8, 46), std(0x141618, 0.6)); holder.position.set(CX, BH + 6, 30); holder.castShadow = true; model.add(holder);
   for (const cv of [outPath, inPath]) { const t = new THREE.Mesh(new THREE.TubeGeometry(cv, 160, 3, 10, false), tubeMat); t.renderOrder = 2; hose.add(t); }
   model.add(hose); parts["Silikonschlauch"] = hose;
 
@@ -1891,12 +1892,12 @@ function buildRealParts() {
 
   // Kleines PV-Modul: flach oben auf die schwarze Box geklebt (hinter der Pumpe) – misst die Einstrahlung
   const pv = new THREE.Group(); pv.name = "PV_Modul";
-  const pvFrame = new THREE.Mesh(new THREE.BoxGeometry(124, 3, 74), std(0xb9bec2, 0.35, 0.85)); pv.add(pvFrame);
-  const pvCells = new THREE.Mesh(new THREE.BoxGeometry(116, 1, 66), new THREE.MeshStandardMaterial({ color: 0x0e2a63, roughness: 0.25, metalness: 0.4 }));
+  const pvFrame = new THREE.Mesh(new THREE.BoxGeometry(124, 3, 74), std(0x2a2c2f, 0.5, 0.3)); pv.add(pvFrame);
+  const pvCells = new THREE.Mesh(new THREE.BoxGeometry(116, 1, 66), new THREE.MeshStandardMaterial({ color: 0x16203a, roughness: 0.2, metalness: 0.5 }));
   pvCells.position.y = 1.6; pv.add(pvCells);
   for (let i = 1; i < 4; i++) { const g = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 66), std(0xc8ccd0, 0.4)); g.position.set(-58 + i * 29, 1.8, 0); pv.add(g); }
   const gh = new THREE.Mesh(new THREE.BoxGeometry(116, 1.2, 0.8), std(0xc8ccd0, 0.4)); gh.position.set(0, 1.8, 0); pv.add(gh);
-  pv.scale.set(0.5, 1, 0.42); pv.position.set(BX0 + 42, BH + 4.5, -45);   // kleine Solarzelle hinten links auf dem Deckel
+  pv.scale.set(0.42, 1, 0.36); pv.position.set(BX0 + 34, BH + 5.5, -34);   // kleine Solarzelle hinten links auf dem Deckel
   pv.traverse(o => o.isMesh && (o.castShadow = true)); model.add(pv);
 }
 
