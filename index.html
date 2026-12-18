@@ -1736,27 +1736,7 @@ function buildRealParts() {
     m.rotation.z = Math.PI / 2; m.position.set(x, y, z); m.castShadow = true; return m; };
 
   // Schlauchpumpe: Motor (Metall) + weißer Pumpenkopf mit klarem Deckel, innen drei Rollen
-  const pump = new THREE.Group(); pump.name = "Pumpe_Schlauchpumpe";
-  const cy = 90, cz = -40, white = std(0xf1f1ec, 0.45), metal = std(0x9ea4a9, 0.32, 0.85), cream = std(0xd9d3c0, 0.6);
-  pump.add(cylX(13, 26, metal, 136, cy, cz));
-  pump.add(cylX(12.5, 4, cream, 121, cy, cz));
-  pump.add(cylX(5, 3, cream, 118, cy, cz));
-  for (const [dy, col] of [[5, 0xc0392b], [-5, 0x1d1d1d]]) pump.add(cylX(1.2, 14, std(col, 0.6), 112, cy + dy, cz, 10));
-  pump.add(cylX(20, 12, white, 155, cy, cz));
-  const ear = new THREE.Mesh(new THREE.BoxGeometry(4, 50, 22), white); ear.position.set(150, cy, cz); ear.castShadow = true; pump.add(ear);
-  const cover = cylX(18, 3, new THREE.MeshPhysicalMaterial({ color: 0xeaf6fb, transparent: true, opacity: 0.35, roughness: 0.05, depthWrite: false }), 162.5, cy, cz);
-  cover.renderOrder = 2; pump.add(cover);
-  pumpRotor = new THREE.Group(); pumpRotor.position.set(160, cy, cz);
-  pumpRotor.add(cylX(4, 6, std(0xbfc3c6, 0.4, 0.4), 0, 0, 0, 16));
-  for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3;
-    pumpRotor.add(cylX(4.5, 6, std(0xe6e6e0, 0.35), 0, Math.cos(a) * 10, Math.sin(a) * 10, 20)); }
-  pump.add(pumpRotor);
   const tubeMat = new THREE.MeshPhysicalMaterial({ color: 0xe4f1f5, transparent: true, opacity: 0.55, roughness: 0.15, depthWrite: false });
-  pump.add(cylX(3, 18, tubeMat, 168, cy + 7, cz, 16));
-  pump.add(cylX(3, 18, tubeMat, 168, cy - 7, cz, 16));
-  pump.rotation.y = -Math.PI / 2;   // steht hochkant, Pumpenkopf zeigt nach vorne (Foto 18.12.)
-  pump.position.set(234.5, 139, -103);   // oben auf der Deckelplatte der schwarzen Box, auf einem flachen Halter
-  model.add(pump);
 
   // Runder Drehverschluss oben mittig im Deckel (Lüftung)
   const vent = new THREE.Group(); vent.name = "Drehverschluss";
@@ -1846,22 +1826,45 @@ function buildRealParts() {
   // Silikonschlauch: Pumpe → über den rechten Rand ins Gewächshaus → in Wellen über die Erde; Saugschlauch aus dem Tank
   const hose = new THREE.Group(); hose.name = "Silikonschlauch";
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  // Druckschlauch: von der Pumpe nach links, außen an der Box vorbei (nicht durch die Platte) und ins Gewächshaus
-  const outPath = new THREE.CatmullRomCurve3([V(274, 236, 62), V(258, 245, 70), V(232, 241, 72), V(210, 227, 70), V(198, 206, 62), V(194, 170, 52),
+  // Peristaltikpumpe nach dem Blender-Modell (Greenhouse.blend, 18.12.): Gummifuß, Halter, Motor, Platte, Acrylkopf mit 3 Rollen
+  const PX = CX - 220, PY = BH + 4 - 183;   // Blender-Koordinaten (mm) → Modell
+  const pump = new THREE.Group(); pump.name = "Pumpe_Schlauchpumpe";
+  const gummi = std(0x0a0b0d, 0.6), anth = std(0x1d1e22, 0.45), creme = std(0xefe4cf, 0.4), stahl = std(0xa9adb3, 0.3, 0.9);
+  const acryl = new THREE.MeshPhysicalMaterial({ color: 0xe8f0ff, transparent: true, opacity: 0.45, roughness: 0.08, clearcoat: 1, depthWrite: false });
+  const rbox = (w, h, d, r, mat) => { const g = new THREE.BoxGeometry(w, h, d, 2, 2, 2); return new THREE.Mesh(g, mat); };
+  const cylZ = (rad, len, mat, seg = 40) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, len, seg), mat); m.rotation.x = Math.PI / 2; return m; };
+  const at = (m, x, y, z) => { m.position.set(x + PX, y + PY, z); m.castShadow = true; pump.add(m); return m; };
+  at(rbox(60, 4.8, 40, 1, gummi), 220, 185.1, 20);                       // Pumpenfuß
+  at(rbox(20, 26, 10, 1, anth), 220, 200, 20);                           // Halter
+  at(cylZ(16.4, 36, creme), 220, 213.6, 8.4);                            // Motor
+  at(rbox(44, 44, 6.2, 2, creme), 220, 213.6, 28);                       // Platte
+  const pHead = at(cylZ(20.9, 12, acryl), 220, 213.6, 36.5); pHead.renderOrder = 2;   // Pumpenkopf (Acryl)
+  for (const [x, y] of [[202.2, 195.8], [202.2, 231.4], [237.8, 195.8], [237.8, 231.4]]) at(cylZ(1.9, 3.2, stahl, 16), x, y, 32.2);   // Schrauben
+  pumpRotor = new THREE.Group(); pumpRotor.position.set(220 + PX, 213.6 + PY, 36.3);
+  for (const [dx, dy] of [[10, 0], [-5, 8.66], [-5, -8.66]]) { const r = cylZ(4.8, 9.4, creme, 24); r.position.set(dx, dy, 0); pumpRotor.add(r); }
+  const achse = cylZ(4.2, 2.8, stahl, 24); achse.position.z = 5.5; pumpRotor.add(achse);
+  pump.add(pumpRotor); model.add(pump);
+
+  // Druckschlauch: oben links aus dem Pumpenkopf, außen an der Box vorbei ins Gewächshaus und in Wellen über die Erde
+  const outPath = new THREE.CatmullRomCurve3([V(205 + PX, 226 + PY, 42), V(232, 250, 48), V(215, 238, 58), V(199, 212, 62), V(194, 170, 52),
     V(196, 120, 45), V(182, 82, 40), V(150, 77, 25), V(100, 77, -15), V(50, 77, 22), V(0, 77, -18), V(-50, 77, 18), V(-95, 77, -6)]);
-  // Saugschlauch: von der Pumpe durch ein Loch in der Deckelplatte senkrecht runter in den Tank
-  const inPath = new THREE.CatmullRomCurve3([V(274, 222, 62), V(258, 214, 66), V(240, 210, 60), V(230, 204, 55), V(228, 190, 54), V(228, 140, 52), V(228, 20, 50)]);
+  // Saugschlauch: unten links aus dem Pumpenkopf durch ein Loch in der Deckelplatte in den Tank
+  const HX = 190 + PX, HZ = 39;
+  const inPath = new THREE.CatmullRomCurve3([V(206 + PX, 206 + PY, HZ), V(198 + PX, 204 + PY, HZ), V(HX, 196 + PY, HZ), V(HX, 182 + PY, HZ), V(HX, 120, HZ), V(HX, 20, HZ)]);
   const grommet = new THREE.Mesh(new THREE.TorusGeometry(4.5, 1.3, 8, 20), std(0x0c0c0d, 0.5)); grommet.rotation.x = Math.PI / 2;
-  grommet.position.set(228, 199.5, 54); model.add(grommet);
-  // Kabel aus dem Elektronikteil der Box rüber ins Gewächshaus (Sensoren, Lüfter, LEDs)
-  const cable = new THREE.CatmullRomCurve3([V(209, 170, 20), V(203, 172, 18), V(199, 155, 12), V(197, 115, 6), V(188, 97, 0)]);
-  for (const [dz, c] of [[0, 0x2b2b2b], [5, 0x6a3fa0], [-5, 0x3c8f3a]]) {
-    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cable.points.map(p => p.clone().add(V(0, 0, dz)))), 60, 1.6, 8, false), std(c, 0.6));
-    m.name = "Kabel"; model.add(m); }
-  // kleiner schwarzer Halter unter der Pumpe
-  const holder = new THREE.Mesh(new THREE.BoxGeometry(44, 8, 46), std(0x141618, 0.6)); holder.position.set(CX, BH + 6, 30); holder.castShadow = true; model.add(holder);
-  for (const cv of [outPath, inPath]) { const t = new THREE.Mesh(new THREE.TubeGeometry(cv, 160, 3, 10, false), tubeMat); t.renderOrder = 2; hose.add(t); }
+  grommet.position.set(HX, BH + 4.5, HZ); model.add(grommet);
+  for (const cv of [outPath, inPath]) { const t = new THREE.Mesh(new THREE.TubeGeometry(cv, 200, 3, 10, false), tubeMat); t.renderOrder = 2; hose.add(t); }
   model.add(hose); parts["Silikonschlauch"] = hose;
+
+  // Kabel aus dem Elektronikteil: gelb/schwarz zum Lüfter, lila zum Si7021, grün zum Bodenfeuchtesensor
+  const wire = (pts, color, name, r = 1.6) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, r, 8, false), std(color, 0.55));
+    m.name = name; m.castShadow = true; model.add(m); };
+  const fanRoute = (dz) => [V(209, 165, -8 + dz), V(203, 166, -10 + dz), V(199, 150, -20 + dz), V(196, 112, -50 + dz), V(160, 104, -72 + dz),
+    V(0, 104, -73 + dz), V(-150, 106, -72 + dz), V(-176, 112, -45 + dz), V(-178, 118, -22 + dz)];
+  wire(fanRoute(0), 0xe2c21b, "Luefter_Kabel_gelb"); wire(fanRoute(3.4), 0x121212, "Luefter_Kabel_schwarz");
+  wire([V(209, 178, 22), V(203, 180, 22), V(199, 196, 15), V(192, 216, 6), V(178, 225, 1), V(165, 226, 0)], 0x6a3fa0, "Si7021_Kabel");
+  wire([V(209, 155, 30), V(203, 155, 32), V(199, 120, 45), V(186, 90, 62), V(150, 79, 68), V(0, 79, 70), V(-140, 80, 64), V(-160, 92, 48), V(-165, 104, 42)],
+    0x3c8f3a, "Bodenfeuchtesensor_Kabel");
 
   // Salatpflanzen: Dehner Pflücksalat „Fitness Mix“ – Lollo bionda, Lollo rosso, roter Eichblatt, glatter Dunkelgrüner, grün mit roten Spitzen
   // [Grundfarbe, Spitzenfarbe, Anteil rote Spitze, Krause]
@@ -1901,7 +1904,7 @@ function buildRealParts() {
   pvCells.position.y = 1.6; pv.add(pvCells);
   for (let i = 1; i < 4; i++) { const g = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 66), std(0xc8ccd0, 0.4)); g.position.set(-58 + i * 29, 1.8, 0); pv.add(g); }
   const gh = new THREE.Mesh(new THREE.BoxGeometry(116, 1.2, 0.8), std(0xc8ccd0, 0.4)); gh.position.set(0, 1.8, 0); pv.add(gh);
-  pv.scale.set(0.42, 1, 0.36); pv.position.set(BX0 + 34, BH + 5.5, -34);   // kleine Solarzelle hinten links auf dem Deckel
+  pv.scale.set(0.52, 1, 0.49); pv.position.set(CX, BH + 5.5, -38);   // kleine Solarzelle hinten links auf dem Deckel
   pv.traverse(o => o.isMesh && (o.castShadow = true)); model.add(pv);
 }
 
@@ -1996,7 +1999,7 @@ function applyState(dt) {
   if (ledLight) for (const L of ledLight) L.intensity = 12 * ledPwm;
   for (const hm of haubeMats) { hm.emissiveIntensity = 0.35 * ledPwm; hm.opacity = 0.16 + 0.08 * ledPwm; }
   const pumpOn = !!(a.pump && a.pump.on), pulse = pumpOn ? 0.5 + 0.5 * Math.sin(performance.now() / 160) : 0;
-  if (pumpRotor && pumpOn) pumpRotor.rotation.x += dt * 5;
+  if (pumpRotor && pumpOn) pumpRotor.rotation.z -= dt * 5;
   for (const m of meshesOf(parts["Silikonschlauch"] || new THREE.Object3D())) { m.material.emissive = new THREE.Color(0x3d9be0); m.material.emissiveIntensity = 0.6 * pulse; }
   const w = parts["Wasser"]; if (w) {
     // Wasserstand aus dem Füllstandssensor: Stufe 0–4 → 0–100 %
