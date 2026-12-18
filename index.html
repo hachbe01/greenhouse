@@ -1846,9 +1846,13 @@ function buildRealParts() {
   // Silikonschlauch: Pumpe → über den rechten Rand ins Gewächshaus → in Wellen über die Erde; Saugschlauch aus dem Tank
   const hose = new THREE.Group(); hose.name = "Silikonschlauch";
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const outPath = new THREE.CatmullRomCurve3([V(274, 236, 62), V(258, 242, 70), V(236, 234, 70), V(214, 214, 60), V(204, 170, 50), V(198, 110, 45),
-    V(180, 80, 40), V(150, 77, 25), V(100, 77, -15), V(50, 77, 22), V(0, 77, -18), V(-50, 77, 18), V(-95, 77, -6)]);
-  const inPath = new THREE.CatmullRomCurve3([V(274, 222, 62), V(256, 214, 72), V(214, 196, 70), V(207, 165, 66), V(207, 128, 62), V(214, 116, 56)]);
+  // Druckschlauch: von der Pumpe nach links, außen an der Box vorbei (nicht durch die Platte) und ins Gewächshaus
+  const outPath = new THREE.CatmullRomCurve3([V(274, 236, 62), V(258, 245, 70), V(232, 241, 72), V(210, 227, 70), V(198, 206, 62), V(194, 170, 52),
+    V(196, 120, 45), V(182, 82, 40), V(150, 77, 25), V(100, 77, -15), V(50, 77, 22), V(0, 77, -18), V(-50, 77, 18), V(-95, 77, -6)]);
+  // Saugschlauch: von der Pumpe durch ein Loch in der Deckelplatte senkrecht runter in den Tank
+  const inPath = new THREE.CatmullRomCurve3([V(274, 222, 62), V(258, 214, 66), V(240, 210, 60), V(230, 204, 55), V(228, 190, 54), V(228, 140, 52), V(228, 20, 50)]);
+  const grommet = new THREE.Mesh(new THREE.TorusGeometry(4.5, 1.3, 8, 20), std(0x0c0c0d, 0.5)); grommet.rotation.x = Math.PI / 2;
+  grommet.position.set(228, 199.5, 54); model.add(grommet);
   // Kabel aus dem Elektronikteil der Box rüber ins Gewächshaus (Sensoren, Lüfter, LEDs)
   const cable = new THREE.CatmullRomCurve3([V(209, 170, 20), V(203, 172, 18), V(199, 155, 12), V(197, 115, 6), V(188, 97, 0)]);
   for (const [dz, c] of [[0, 0x2b2b2b], [5, 0x6a3fa0], [-5, 0x3c8f3a]]) {
