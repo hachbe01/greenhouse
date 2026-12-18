@@ -1726,7 +1726,7 @@ let ledGroup = null, ledDotMat = null, pumpRotor = null; const haubeMats = [];
 // Maße in mm, wie im CAD-Modell.
 function buildRealParts() {
   for (const n of ["Pumpe_12V", "LED_Leiste_12V", "LED_Halter_R", "LED_Halter_L", "SHT31_Temp_Feuchte", "Bodenfeuchtesensor", "Lueftungsschieber", "Schieber_Lasche",
-                   "Luefter_Rahmen", "Luefter_Rotor", "Wassertank", "Wasser", "Tankdeckel", "Silikonschlauch",
+                   "Wassertank", "Wasser", "Tankdeckel", "Silikonschlauch",
                    "Setzling_1", "Setzling_2", "Setzling_3", "Setzling_4", "Setzling_5", "Setzling_6", "Setzling_7", "Setzling_8", "Setzling_9",
                    "PV_Rueckseite", "PV_Alurahmen", "PV_Zellen", "PV_Aufsteller"]) {
     const o = parts[n]; if (o && o.parent) o.parent.remove(o); delete parts[n];
@@ -1817,13 +1817,16 @@ function buildRealParts() {
   const BX0 = 215, BX1 = 390, BZ = 85, BH = 155;
   const box = new THREE.Group(); box.name = "Wassertank_Box";
   const boxMat = new THREE.MeshPhysicalMaterial({ color: 0x17191b, transparent: true, opacity: 0.45, roughness: 0.55, depthWrite: false, side: THREE.DoubleSide });
-  const shell = new THREE.Mesh(new THREE.BoxGeometry(BX1 - BX0, BH, 2 * BZ), boxMat);
-  shell.position.set((BX0 + BX1) / 2, BH / 2, 0); shell.renderOrder = 3; box.add(shell);
+  const LOW = 96;   // unten Tank (durchsichtig dargestellt), oben Elektronik (schwarz)
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(BX1 - BX0, LOW, 2 * BZ), boxMat);
+  shell.position.set((BX0 + BX1) / 2, LOW / 2, 0); shell.renderOrder = 3; box.add(shell);
   const edges = new THREE.LineSegments(new THREE.EdgesGeometry(shell.geometry), new THREE.LineBasicMaterial({ color: 0x4a4f54 }));
   edges.position.copy(shell.position); box.add(edges);
   const lid = new THREE.Mesh(new THREE.BoxGeometry(BX1 - BX0 + 4, 3, 2 * BZ + 4), std(0x101214, 0.6));
   lid.position.set((BX0 + BX1) / 2, BH + 1.5, 0); lid.castShadow = true; box.add(lid);
-  model.add(box);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(BX1 - BX0, BH - LOW, 2 * BZ), std(0x141618, 0.6));
+  top.name = "ESP32_Steuerung"; top.position.set((BX0 + BX1) / 2, LOW + (BH - LOW) / 2, 0); top.castShadow = true;
+  model.add(box); model.add(top);
 
   // Wassertank unten in der Box, Wasserstand kommt vom Füllstandssensor
   const TX0 = 222, TX1 = 383, TZ0 = -78, TZ1 = 78, TH = 84;
@@ -1836,33 +1839,6 @@ function buildRealParts() {
   water.name = "Wasser_Tank"; water.position.set((TX0 + TX1) / 2, 6 + wH / 2, (TZ0 + TZ1) / 2); water.renderOrder = 1;
   water.userData.y0 = water.position.y; water.userData.bottom = -wH / 2;
   model.add(water); parts["Wasser"] = water;
-
-  // Oberer Teil der Box: Zwischenboden mit Lochrasterplatine (ESP32, MOSFETs, INA226)
-  const shelf = new THREE.Mesh(new THREE.BoxGeometry(BX1 - BX0 - 6, 3, 2 * BZ - 6), std(0x222528, 0.7));
-  shelf.position.set((BX0 + BX1) / 2, 96, 0); shelf.name = "Wassertank_Box_Zwischenboden"; model.add(shelf);
-  const ctrl = new THREE.Group(); ctrl.name = "ESP32_Steuerung"; ctrl.position.y = 91;
-  const perf = new THREE.Mesh(new THREE.BoxGeometry(150, 1.6, 64), std(0x3f7d3a, 0.7)); perf.position.set(300, 8, 42); ctrl.add(perf);
-  const esp = new THREE.Mesh(new THREE.BoxGeometry(52, 2, 28), std(0x1b1b1b, 0.5)); esp.position.set(262, 10.5, 42); ctrl.add(esp);
-  const shield = new THREE.Mesh(new THREE.BoxGeometry(18, 3, 25), std(0xc9ccce, 0.3, 0.9)); shield.position.set(250, 13, 42); ctrl.add(shield);
-  for (let i = 0; i < 3; i++) { const mos = new THREE.Mesh(new THREE.BoxGeometry(10, 15, 4.5), std(0x111111, 0.5));
-    mos.position.set(305 + i * 16, 17, 22); ctrl.add(mos);
-    const tab = new THREE.Mesh(new THREE.BoxGeometry(10, 6, 1.2), std(0xbfc3c6, 0.3, 0.9)); tab.position.set(305 + i * 16, 27, 20.4); ctrl.add(tab); }
-  for (let i = 0; i < 5; i++) { const ina = new THREE.Mesh(new THREE.BoxGeometry(20, 1.6, 22), std(0x5b2a86, 0.6)); ina.position.set(296 + (i % 3) * 25, 11, i < 3 ? 52 : 70); ctrl.add(ina); }
-  ctrl.traverse(o => o.isMesh && (o.castShadow = true)); model.add(ctrl);
-
-  // 80-mm-Lüfter innen links, Blasrichtung nach vorne (wie im Foto)
-  const fan = new THREE.Group(); fan.name = "Luefter_80mm";
-  const fanMat = std(0x1c1d1f, 0.6), FS = 80, FD = 25, FT = 6;
-  for (const [w, h, x, y] of [[FS, FT, 0, FS / 2 - FT / 2], [FS, FT, 0, -FS / 2 + FT / 2], [FT, FS, FS / 2 - FT / 2, 0], [FT, FS, -FS / 2 + FT / 2, 0]]) {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, FD), fanMat); bar.position.set(x, y, 0); fan.add(bar); }
-  for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const c = new THREE.Mesh(new THREE.BoxGeometry(12, 12, FD), fanMat); c.position.set(x * (FS / 2 - 6), y * (FS / 2 - 6), 0); fan.add(c); }
-  const rotor = new THREE.Group(); rotor.name = "Luefter_Rotor";
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 12, 32), std(0x2a2b2e, 0.5)); hub.rotation.x = Math.PI / 2; rotor.add(hub);
-  for (let i = 0; i < 7; i++) { const a = i * Math.PI * 2 / 7, bl = new THREE.Mesh(new THREE.BoxGeometry(22, 12, 1.5), std(0x26272a, 0.55));
-    bl.position.set(Math.cos(a) * 24, Math.sin(a) * 24, 0); bl.rotation.set(0.45, 0, a); rotor.add(bl); }
-  fan.add(rotor);
-  fan.position.set(-150, 76 + FS / 2, -45); fan.traverse(o => o.isMesh && (o.castShadow = true));
-  model.add(fan); parts["Luefter_Rotor"] = rotor;
 
   // Silikonschlauch: Pumpe → über den rechten Rand ins Gewächshaus → in Wellen über die Erde; Saugschlauch aus dem Tank
   const hose = new THREE.Group(); hose.name = "Silikonschlauch";
@@ -1968,7 +1944,7 @@ function applyState(dt) {
   const S = window.__twin_state; if (!S || !model) return;
   const a = S.acts || {}, c = S.last.climate || {}, e = S.last.energy || {};
   const fanOn = !!(a.fan && a.fan.on), fanPwm = (a.fan && a.fan.pwm) || 0;
-  if (fanPivot && fanOn) { fanAngle += dt * (6 + 30 * fanPwm / 100); fanPivot.rotation.z = fanAngle; }
+  if (fanPivot && fanOn) { fanAngle += dt * (6 + 30 * fanPwm / 100); fanPivot.rotation.x = fanAngle; }
   const ledOn = !!(a.led && a.led.on), ledPwm = ledOn ? (a.led.pwm || 0) / 100 : 0;
   if (ledDotMat) ledDotMat.emissiveIntensity = ledOn ? 1 + 5 * ledPwm : 0;
   if (ledLight) for (const L of ledLight) L.intensity = 12 * ledPwm;
