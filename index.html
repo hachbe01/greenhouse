@@ -1754,7 +1754,7 @@ function buildRealParts() {
   const pcbBlue = std(0x1f4fa8, 0.5), gold = std(0xd4af37, 0.3, 0.9);
   const sb = new THREE.Mesh(new THREE.BoxGeometry(18, 1.6, 18), pcbBlue); si.add(sb);
   const chip = new THREE.Mesh(new THREE.BoxGeometry(4, 1.4, 4), std(0xf2f2f2, 0.4)); chip.position.set(0, -1.4, 0); si.add(chip);
-  si.position.set(125, 225, 0); model.add(si);   // flach unter dem Dach der Haube, rechts
+  si.position.set(125, 222, 0); model.add(si);   // flach unter dem Dach der Haube, rechts
 
   // Grove Bodenfeuchtesensor: Platine mit zwei Gabelzinken in der Erde
   const soil = new THREE.Group(); soil.name = "Bodenfeuchtesensor";
@@ -1862,7 +1862,8 @@ function buildRealParts() {
   const fanRoute = (dz) => [V(209, 165, -8 + dz), V(203, 166, -10 + dz), V(199, 150, -20 + dz), V(196, 112, -50 + dz), V(160, 104, -72 + dz),
     V(0, 104, -73 + dz), V(-150, 106, -72 + dz), V(-176, 112, -45 + dz), V(-178, 118, -22 + dz)];
   wire(fanRoute(0), 0xe2c21b, "Luefter_Kabel_gelb"); wire(fanRoute(3.4), 0x121212, "Luefter_Kabel_schwarz");
-  wire([V(209, 178, 22), V(203, 182, 20), V(199, 200, 12), V(188, 219, 6), V(165, 226, 2), V(134, 227, 0)], 0x6a3fa0, "Si7021_Kabel", 1.3);
+  // unten an der Stirnseite in die Haube, innen hoch zum Dach und dort zum Sensor
+  wire([V(209, 178, 22), V(203, 174, 20), V(198, 148, 18), V(194, 112, 15), V(184, 112, 12), V(176, 150, 8), V(168, 192, 4), V(152, 214, 2), V(135, 221, 0)], 0x6a3fa0, "Si7021_Kabel", 1.3);
   wire([V(209, 155, 30), V(203, 155, 32), V(199, 120, 45), V(186, 90, 62), V(150, 79, 68), V(0, 79, 70), V(-140, 80, 64), V(-160, 92, 48), V(-165, 104, 42)],
     0x3c8f3a, "Bodenfeuchtesensor_Kabel");
 
